@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-place="top">
-<a class="skip" href="#work">Skip to experience</a>
+<a class="skip" href="#work">Skip to projects</a>
 <canvas id="scene" aria-hidden="true"></canvas>
 <div id="scrim" aria-hidden="true"></div>
 <div id="flash" aria-hidden="true"></div>
@@ -31,7 +31,8 @@
     <a href="#robot" class="deep">Robots</a>
     <a href="#board" class="deep">Boards</a>
     <a href="#hand" class="deep">Sign language</a>
-    <a href="#work">Experience</a>
+    <a href="#work">Projects</a>
+    <a href="#experience">Experience</a>
     <a href="#contact">Contact</a>
   </nav>
 </header>
@@ -57,7 +58,11 @@
       <p>A projector throws stripes on a part and a camera watches how they bend. From that shift the software works out the depth at every pixel.</p>
       <p>At SensoVision Systems I develop scanning software for rigs with up to four projectors or two cameras. It covers calibration, phase shifting, point clouds, STL export, and joining several scans into one model.</p>
       <p class="tools">Python, OpenCV, NumPy, PySide6</p>
-      <p class="note">The coloured points are only what the simulated camera can see, so the areas hidden behind the blades stay empty, as they do on a real scan.</p>
+      <div class="live wide real">
+        <div class="view"><video src="media/scan-esp32.mp4" poster="media/scan-esp32.jpg" width="640" height="428" muted loop playsinline controls preload="none" disablepictureinpicture controlslist="nodownload noremoteplayback" aria-label="Point cloud of an ESP32 board turning"></video></div>
+        <p class="note">A real scan of an ESP32 board from the rig. <a href="#work">See more recordings</a></p>
+      </div>
+      <p class="note">In the scene, the coloured points are only what the simulated camera can see, so the areas hidden behind the blades stay empty, as they do on a real scan.</p>
     </div>
   </section>
 
@@ -89,7 +94,7 @@
     <div class="panel">
       <h2>Talking to robots and PLCs</h2>
       <p>A vision result only matters when the machine acts on it. I write the communication between the inspection software and PLCs, encoders, and SCARA, Cartesian and 6-axis robots.</p>
-      <p class="tools">Modbus RTU and TCP, EtherNet/IP, TCP/IP, RS-232</p>
+      <p class="tools">Modbus RTU and TCP, SLMP, EtherNet/IP, TCP/IP, RS-232</p>
       <dl class="joints" id="joints" aria-label="Joint angles">
         <div><dt>J1</dt><dd>0.0°</dd></div><div><dt>J2</dt><dd>0.0°</dd></div><div><dt>J3</dt><dd>0.0°</dd></div>
         <div><dt>J4</dt><dd>0.0°</dd></div><div><dt>J5</dt><dd>0.0°</dd></div><div><dt>J6</dt><dd>0.0°</dd></div>
@@ -138,7 +143,95 @@
   </section>
 
   <div id="work">
-    <section class="sheet" aria-labelledby="exp">
+    <section class="sheet built" aria-labelledby="built">
+      <h2 id="built">The real software</h2>
+      <p class="intro">The 3D scenes above are models. These are recordings of the software I work on.</p>
+      <ul>
+        <li>
+          <div class="pics two">
+            <figure class="big">
+              <video src="media/scan-pico.mp4" poster="media/scan-pico.jpg" width="900" height="584" muted loop playsinline controls preload="none" disablepictureinpicture controlslist="nodownload noremoteplayback" aria-label="Point cloud of a Raspberry Pi Pico turning, first in grey, then coloured by height"></video>
+              <figcaption>Raspberry Pi Pico. The last view colours each point by its height.</figcaption>
+            </figure>
+            <figure>
+              <video src="media/scan-esp32.mp4" poster="media/scan-esp32.jpg" width="640" height="428" muted loop playsinline controls preload="none" disablepictureinpicture controlslist="nodownload noremoteplayback" aria-label="Point cloud of an ESP32 board turning"></video>
+              <figcaption>ESP32 board</figcaption>
+            </figure>
+            <figure>
+              <video src="media/scan-nucleo.mp4" poster="media/scan-nucleo.jpg" width="640" height="428" muted loop playsinline controls preload="none" disablepictureinpicture controlslist="nodownload noremoteplayback" aria-label="Point cloud of an ST Nucleo board turning"></video>
+              <figcaption>ST Nucleo board</figcaption>
+            </figure>
+          </div>
+          <div class="about">
+            <h3>3D scans of real boards</h3>
+            <p>Measured with projected stripes and one camera. I work on the calibration, the depth calculation and joining scans taken from different directions. The heights are checked with a vernier caliper.</p>
+            <p class="tools">Python, OpenCV, NumPy, PySide6</p>
+          </div>
+        </li>
+        <li>
+          <div class="pics">
+            <figure>
+              <video src="media/smart-camera.mp4" poster="media/smart-camera.jpg" width="1200" height="548" muted loop playsinline controls preload="none" disablepictureinpicture controlslist="nodownload noremoteplayback" aria-label="The VizBot web console: inspection areas are drawn over the live camera picture"></video>
+              <figcaption>Drawing inspection areas on the live picture, in the browser.</figcaption>
+            </figure>
+          </div>
+          <div class="about">
+            <h3>VizBot smart camera</h3>
+            <p>A camera that inspects on its own and is set up from a web browser. I rebuilt its backend in C++ and Qt 6 with a web console in TypeScript, and added autofocus, light control, offline inspection and production reports.</p>
+            <p>It runs on Raspberry Pi and Jetson, and I brought it up on an industrial camera built around the Raspberry Pi CM5. I also prepare the system image, so every new unit starts out the same.</p>
+            <p class="tools">C++, Qt 6, TypeScript, REST, WebSocket, libcamera</p>
+          </div>
+        </li>
+        <li>
+          <div class="pics">
+            <figure>
+              <video src="media/board-run.mp4" poster="media/board-run.jpg" width="1200" height="638" muted loop playsinline controls preload="none" disablepictureinpicture controlslist="nodownload noremoteplayback" aria-label="The board inspector stitching camera pictures into a full board and marking the result NG"></video>
+              <figcaption>One inspection run, about four times faster than real time.</figcaption>
+            </figure>
+          </div>
+          <div class="about">
+            <h3>Circuit board inspector</h3>
+            <p>The application for the gantry machine. It learns from a good board, steps over each new one, stitches the pictures as they arrive and marks every difference for review.</p>
+            <p>I wrote it together with the gantry firmware. One sheet of dots calibrates both the camera and the motors in millimetres.</p>
+            <p class="tools">C++, Qt, OpenCV, Arduino, Modbus TCP</p>
+          </div>
+        </li>
+        <li>
+          <div class="pics two">
+            <figure class="big">
+              <video src="media/log-analyser.mp4" poster="media/log-analyser.jpg" width="1100" height="646" muted loop playsinline controls preload="none" disablepictureinpicture controlslist="nodownload noremoteplayback" aria-label="The log analyser showing events, a timeline of each part, and findings"></video>
+              <figcaption>The log analyser, from overview to a single part.</figcaption>
+            </figure>
+            <figure class="big">
+              <img src="media/machine-setup.webp" width="1400" height="222" loading="lazy" alt="A machine drawn as connected blocks: PLC, part source, camera, decision, outputs">
+              <figcaption>A machine described as a drawing.</figcaption>
+            </figure>
+          </div>
+          <div class="about">
+            <h3>Finding faults on a fast line</h3>
+            <p>A sorting machine passes hundreds of parts a minute, so a fault that shows once an hour is hard to catch. For QualViz I built a log analyser that follows each part from the first sensor to the ejector, a simulator to test without a machine, and a self-test that checks the cameras, lights and PLC link and writes a report.</p>
+            <p>Now I am building a setup page where an engineer draws the machine as a flow instead of editing configuration files.</p>
+            <p class="tools">C++, Qt, Python, multithreading</p>
+          </div>
+        </li>
+        <li>
+          <div class="pics">
+            <figure>
+              <img src="media/etching-line.webp" width="1400" height="634" loading="lazy" alt="SCADA screen with six process tanks, their timers and temperatures">
+              <figcaption>Running on the PLC simulator with made-up batch data.</figcaption>
+            </figure>
+          </div>
+          <div class="about">
+            <h3>Monitoring a 14-tank etching line</h3>
+            <p>A Windows app that reads the line's PLC, shows every tank live, and records temperatures, batches and alarms.</p>
+            <p>My part was the read-only Modbus link over RTU, ASCII and TCP, the register map editor, the PLC simulator, the trend charts and the installer.</p>
+            <p class="tools">Python, PyQt6, SQLite, Modbus, Delta PLC</p>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="sheet" id="experience" aria-labelledby="exp">
       <h2 id="exp">Experience</h2>
       <ol class="jobs">
         <li>
@@ -180,8 +273,12 @@
       <h2 id="more">More projects</h2>
       <ul class="cards">
         <li>
-          <h3>Industrial smart cameras</h3>
-          <p>Raspberry Pi and Jetson Nano units that inspect on their own: autofocus lens control, lighting, part sensing and the signal that ejects a bad part. I also prepare the system image so every new unit starts out the same.</p>
+          <h3>Sorting grain with line-scan cameras</h3>
+          <p>The software finds each grain in a continuous picture, picks the air nozzle in its path and fires at the right moment. I wrote the application, the PLC logic and the STM32 firmware for the ejection.</p>
+        </li>
+        <li>
+          <h3>Updates for machines in the field</h3>
+          <p>A Django server and a GitLab CI/CD pipeline. A new release is built and packaged automatically, sent only to the chosen machines, checked before it is installed, and rolled back if the new version crashes.</p>
         </li>
         <li>
           <h3>Sensors beside the camera</h3>
@@ -192,6 +289,11 @@
           <p>Watches exam-hall video for movements that look like cheating. YOLO and DeepSORT follow each person, and a sequence model classifies the body movement.</p>
           <p><a href="https://github.com/abhi107d/hawk_eye">See the code</a></p>
         </li>
+        <li>
+          <h3>Robot arm that follows your hand</h3>
+          <p>MediaPipe finds the hand in the webcam picture, and an Arduino turns its position into smooth servo movement.</p>
+          <p><a href="https://github.com/abhi107d/cv_hand_robot">See the code</a></p>
+        </li>
       </ul>
     </section>
 
@@ -200,9 +302,9 @@
       <dl class="kit">
         <div><dt>Vision</dt><dd>OpenCV, camera calibration, measurement, OCR, 3D scanning, Basler Pylon, Aravis and GenICam cameras</dd></div>
         <div><dt>Models</dt><dd>PyTorch, TensorFlow, ONNX Runtime, CUDA, detection, classification, segmentation, anomaly detection</dd></div>
-        <div><dt>Software</dt><dd>C++17, Python, C, SQL, Qt 5 and 6, PySide6, multithreading, CMake, Git, Docker, Linux</dd></div>
+        <div><dt>Software</dt><dd>C++17, Python, C, SQL, TypeScript, Qt 5 and 6, PySide6, Django, multithreading, CMake, Git, GitLab CI/CD, Docker, Linux</dd></div>
         <div><dt>Hardware</dt><dd>STM32, ESP32, Arduino, Raspberry Pi, Jetson Nano, I2C, UART, GPIO, encoders, camera triggering</dd></div>
-        <div><dt>Machines</dt><dd>Modbus RTU, ASCII and TCP, EtherNet/IP, RS-485, RS-232, PLCs, SCARA, Cartesian and 6-axis robots</dd></div>
+        <div><dt>Machines</dt><dd>Modbus RTU, ASCII and TCP, SLMP, EtherNet/IP, RS-485, RS-232, PLCs, SCARA, Cartesian and 6-axis robots</dd></div>
       </dl>
     </section>
   </div>
@@ -215,7 +317,7 @@
         <a href="https://www.linkedin.com/in/abhi107d">LinkedIn</a>
         <a href="https://github.com/abhi107d">GitHub</a>
       </p>
-      <p class="note">The machines on this page are simulations made for this site with Three.js. They use no customer data. <a href="https://github.com/abhi107d/portfolio">Source code</a></p>
+      <p class="note">The machines in the 3D scenes are simulations made for this site with Three.js. They use no customer data. <a href="https://github.com/abhi107d/portfolio">Source code</a></p>
     </div>
   </section>
 </main>

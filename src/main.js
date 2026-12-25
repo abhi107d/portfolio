@@ -7,6 +7,7 @@ import { createLine, DEFECTS, SPEC } from './line.js';
 import { createRobot } from './robot.js';
 import { createBoard } from './board.js';
 import { createHand } from './hand.js';
+import { playClips } from './clips.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -23,6 +24,7 @@ try {
   document.body.classList.add('flat');
 }
 if (renderer) start();
+playClips();
 
 function start() {
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -370,6 +372,7 @@ function start() {
   const motion = $('#motion');
   const label = () => {
     motion.textContent = paused ? 'Play motion' : 'Pause motion';
+    document.body.dataset.still = paused;
   };
   function play() {
     if (!paused) return;

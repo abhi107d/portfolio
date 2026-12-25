@@ -125,7 +125,22 @@ code { font: 500 0.82rem/1.7 "Martian Mono Variable", monospace; font-stretch: 8
 
 #work { position: relative; z-index: 2; background: #f3f5f5; pointer-events: auto; padding: clamp(80px, 11vw, 150px) var(--edge); display: grid; gap: clamp(72px, 9vw, 128px); }
 .sheet { max-width: 1240px; width: 100%; display: grid; grid-template-columns: minmax(180px, 1fr) 3fr; gap: 28px 48px; }
+#experience { scroll-margin-top: 96px; }
 .sheet h2 { font-size: clamp(1.6rem, 2.3vw, 2.1rem); }
+.built { grid-template-columns: 1fr; gap: 14px; }
+.built .intro { max-width: 50ch; }
+.built li { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 28px 44px; align-items: start; padding: 48px 0; border-top: 1px solid var(--line); }
+.built li:first-child { border-top: 0; padding-top: 26px; }
+.built li:last-child { padding-bottom: 0; }
+.pics { display: grid; gap: 18px; }
+.pics.two { grid-template-columns: 1fr 1fr; }
+.pics.two .big { grid-column: 1 / -1; }
+figure { margin: 0; }
+figure :is(video, img) { display: block; width: 100%; height: auto; border-radius: 6px; background: #10141b; box-shadow: 0 0 0 1px rgb(20 26 34 / 0.14); }
+figcaption { margin-top: 8px; color: var(--soft); font-size: 0.9rem; line-height: 1.4; }
+.about { position: sticky; top: 92px; }
+.about p { margin-top: 10px; }
+.view video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .jobs li { display: grid; grid-template-columns: 9.5em 1fr; gap: 4px 24px; padding: 26px 0; border-top: 1px solid var(--line); }
 .jobs li:first-child { border-top: 0; padding-top: 4px; }
 .jobs .when, .where { color: var(--soft); }
@@ -174,6 +189,9 @@ body.sheeted header { background: #f3f5f5; }
   code { min-height: 0; }
   .joints { grid-template-columns: repeat(3, 1fr); }
   .sheet { grid-template-columns: 1fr; }
+  .real { display: none; }
+  .built li { grid-template-columns: 1fr; gap: 18px; padding: 34px 0; }
+  .built .about { order: -1; position: static; }
   .jobs li, .kit div { grid-template-columns: 1fr; gap: 2px; }
   .end { padding-top: 13vh; justify-content: flex-start; }
   #motion { bottom: 8px; }
