@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { fStop, PARTS } from '../src/eye.js';
+import { fStop, PARTS, TAGS } from '../src/eye.js';
 
 test('the aperture slider runs from f/16 to f/1.4', () => {
   assert.ok(Math.abs(fStop(0) - 16) < 1e-9);
@@ -9,9 +9,10 @@ test('the aperture slider runs from f/16 to f/1.4', () => {
   assert.ok(fStop(0.3) > fStop(0.6));
 });
 
-test('every labelled part has its text on the page', () => {
+test('every label has its text on the page and sits on a part', () => {
   const page = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
-  for (const p of PARTS.filter((o) => o.tag)) assert.ok(page.includes(`data-part="${p.name}"`), p.name);
+  assert.deepEqual([...page.matchAll(/data-part="(\w+)"/g)].map((m) => m[1]), TAGS.map((t) => t.name));
+  for (const t of TAGS) assert.ok(PARTS.some((p) => p.name === t.on), t.name);
 });
 
 test('parts keep their order when the camera comes apart', () => {

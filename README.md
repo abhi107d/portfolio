@@ -2,9 +2,9 @@
 
 A 3D portfolio built with Three.js: <https://abhi107d.github.io/portfolio/>
 
-![The inspection camera on the first screen](docs/preview.jpg)
+![The VizBot smart camera on the first screen](docs/preview.jpg)
 
-It opens on an inspection camera, modelled in code down to the aperture blades. Scrolling takes it apart, and a slider closes the aperture and changes the picture on the sensor. The view then goes through the lens into a small factory hall. Each station shows one kind of work I do, and the logic behind it runs in the browser:
+It opens on VizBot, the smart camera I work on, modelled in code. Scrolling takes it apart: the lens, cut open to show its glass and aperture blades, then the front plate, the filter, the sensor board, the processor board and the housing. A slider closes the aperture and changes the picture on the sensor. The view then goes through the lens into a small factory hall. Each station shows one kind of work I do, and the logic behind it runs in the browser:
 
 | Station | What runs |
 | --- | --- |
@@ -28,8 +28,8 @@ npm test
 npm run build   # writes docs/app.js
 ```
 
-`docs/` is the published site. The source is in `src/`: `eye.js` is the inspection camera, `scan.js`, `line.js`, `sort.js`, `robot.js`, `board.js` and `hand.js` are the stations, `vision.js` holds the image processing, `modbus.js` the protocol frames, and `main.js` the camera path.
+`docs/` is the published site. The source is in `src/`: `eye.js` and `lens.js` are the camera, `scan.js`, `line.js`, `sort.js`, `robot.js`, `board.js` and `hand.js` are the stations, `vision.js` holds the image processing, `modbus.js` the protocol frames, `light.js` and `picture.js` the lighting, and `main.js` the path through the page.
 
-The page respects the "reduce motion" setting and falls back to plain text when 3D is not available.
+The page measures how fast the computer draws and picks its picture quality to match. It respects the "reduce motion" setting and falls back to plain text when 3D is not available.
 
 Fonts: Archivo and Martian Mono, both under the SIL Open Font License.

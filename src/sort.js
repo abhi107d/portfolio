@@ -1,8 +1,8 @@
 // Grain sorter: grains slide down a chute and fall past a line-scan camera. The picture
 // grows line by line, vision.js finds each grain in it, and air nozzles blow out the bad ones.
 import * as THREE from 'three';
-import { TAU, COLORS, mats, mesh, box, cyl, merge, part, rbox, rod, clamp, seeded } from './kit.js';
-import { crate } from './line.js';
+import { TAU, COLORS, Model, S, canvasTexture, clamp, mesh, plate, rod, seeded, surf, tone, turned } from './kit.js';
+import { bar, crate, foot, panelScreen, stackLight, visionCamera } from './things.js';
 import { createStripReader, judgeGrain } from './vision.js';
 
 export const PIXELS = 240; // camera pixels across the stream
@@ -185,62 +185,218 @@ export function createStream({ rate = 115, seed = 5, onDecision = () => {}, onRo
 }
 
 const MOVING = 620;
-const RESTING = 420;
+const RESTING = 1500;
+
+/** Four sheets folded into a funnel. `low` and `high` are [width, depth] at its two ends. */
+function funnel(m, surface, low, high, h, x, y, z) {
+  for (const s of [-1, 1]) {
+    for (const k of [0, 1]) {
+      const lean = (high[1 - k] - low[1 - k]) / 2;
+      const up = Math.hypot(h, lean);
+      const a = Math.atan2(lean, h);
+      const [u, v] = [low[k] / 2, high[k] / 2];
+      const g = plate(new THREE.Shape([[-u, 0], [u, 0], [v, up], [-v, up]].map((p) => new THREE.Vector2(...p))), 0.012, 0.002, 2);
+      if (k) m.put(g.rotateY(Math.PI / 2), surface, x + (s * low[0]) / 2, y, z, 0, 0, -s * a);
+      else m.put(g, surface, x, y, z + (s * low[1]) / 2, s * a);
+    }
+  }
+}
 
 export function createSort() {
   const group = new THREE.Group();
-  const white = 0xeceeec;
-  const metal = 0xc6cbce;
-  const dark = 0x262b31;
+  const scanX = CHUTE.x1 + dir.x * exit * atScan.t;
+  const ejectX = CHUTE.x1 + dir.x * exit * atEject.t;
+  const shell = surf(0xd0d5d4, 0, 0.42, 0.35);
+  const inner = surf(0x39424b, 0, 0.5, 0.3);
 
-  // Cabinet, cut open at the front and on the right -------------------------------------
-  const shell = [];
-  const slate = 0x323b45;
-  shell.push(part(rbox(3.1, 2.42, 0.05), slate, 0, 2.05, -0.8));
-  shell.push(part(rbox(3.14, 0.12, 1.66), white, 0, 3.32, 0.02));
-  shell.push(part(rbox(0.06, 2.42, 1.62), slate, -1.54, 2.05, 0));
-  shell.push(part(rbox(3.14, 0.09, 0.03), 0x2c55ff, 0, 3.32, 0.86));
-  shell.push(part(rbox(0.03, 0.09, 1.66), 0x2c55ff, 1.58, 3.32, 0.02));
-  for (const [x, z] of [[-1.5, -0.76], [1.5, -0.76], [-1.5, 0.76]]) {
-    shell.push(part(rbox(0.1, 3.3, 0.1), white, x, 1.65, z));
-    shell.push(part(rod(0.1, 0.03), dark, x, 0.015, z));
+  // Cabinet, left open at the front and on the right --------------------------------------
+  const body = new Model();
+  for (const [x, z] of [[-1.51, -0.79], [1.51, -0.79], [-1.51, 0.77]]) {
+    body.box(shell, 0.1, 3.16, 0.1, x, 1.68, z, 0.01);
+    foot(body, x, z, 0.1);
   }
-  group.add(mesh(merge(shell), mats.tinted));
+  foot(body, 1.51, 0.77, 0.1);
+  body.box(shell, 2.92, 0.1, 0.1, 0, 0.15, -0.79, 0.01).box(shell, 3.12, 0.1, 0.1, 0, 0.15, 0.77, 0.01);
+  for (const x of [-1.51, 1.51]) body.box(shell, 0.1, 0.1, 1.46, x, 0.15, -0.01, 0.01);
+  body.box(inner, 2.92, 2.3, 0.02, 0, 2.08, -0.79, 0.004).box(shell, 2.94, 3.0, 0.02, 0, 1.68, -0.825, 0.004).box(shell, 2.92, 0.72, 0.02, 0, 0.56, -0.79, 0.004);
+  body.box(shell, 0.02, 3.0, 1.46, -1.545, 1.68, -0.01, 0.004).box(inner, 0.02, 2.96, 1.46, -1.47, 1.7, -0.01, 0.004);
+  body.box(S.black, 3.12, 0.02, 1.66, 0, 3.265, -0.01, 0.004).box(shell, 3.26, 0.11, 1.8, 0, 3.33, -0.01, 0.016);
+  body.box(S.blue, 3.262, 0.036, 1.802, 0, 3.33, -0.01, 0.002);
+  for (const [x, z] of [[-1.5, 0.78], [1.5, 0.78], [1.5, -0.8]]) body.put(turned([[0.05, 0], [0.05, 0.012], [0.03, 0.02], [0, 0.02]], 24), S.black, x, 3.385, z);
+  // Lower left: the closed cabinet with the computer in it
+  body.box(shell, 1.16, 0.86, 1.36, -0.88, 0.66, -0.04, 0.012).box(shell, 1.08, 0.78, 0.02, -0.88, 0.66, 0.648, 0.006).box(S.black, 1.18, 0.02, 1.38, -0.88, 1.1, -0.04, 0.005);
+  for (let i = 0; i < 9; i++) {
+    body.box(S.black, 0.36, 0.012, 0.004, -0.62, 0.4 + i * 0.026, 0.659, 0.001);
+    body.box(S.black, 0.004, 0.012, 0.5, -0.299, 0.4 + i * 0.026, 0.2, 0.001);
+  }
+  body.box(S.black, 0.03, 0.14, 0.03, -0.42, 0.78, 0.67, 0.008).box(S.yellow, 0.09, 0.09, 0.003, -1.2, 0.88, 0.6595, 0.001);
 
-  // Hopper with the feeder tray under it -------------------------------------------------
-  const funnel = new THREE.CylinderGeometry(0.72, 0.3, 0.62, 4, 1, true, Math.PI / 4);
-  const sheet = new THREE.MeshStandardMaterial({ color: 0xc6cbce, metalness: 0.75, roughness: 0.36, side: THREE.DoubleSide });
-  const hopper = mesh(funnel, sheet, -1.12, 3.78, 0);
-  hopper.scale.z = 1.42;
-  group.add(hopper);
-  const heapTexture = (tones, seed) => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 512;
-    const g = c.getContext('2d');
-    const random = seeded(seed);
-    g.fillStyle = tones[0];
-    g.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 5200; i++) {
-      g.save();
-      g.translate(random() * 512, random() * 512);
-      g.rotate(random() * TAU);
-      g.fillStyle = 'rgb(70 55 30 / 0.28)';
-      g.beginPath();
-      g.ellipse(1.5, 2, 9, 3.6, 0, 0, TAU);
-      g.fill();
-      g.fillStyle = tones[(random() * tones.length) | 0];
-      g.beginPath();
-      g.ellipse(0, 0, 8.5, 3.1, 0, 0, TAU);
-      g.fill();
-      g.restore();
+  // Electrics and air on the back wall --------------------------------------------------------
+  const wall = -0.78;
+  const duct = tone(S.grey, 0x7d858b);
+  const trunk = (w, h, x, y) => {
+    body.box(duct, w, h, 0.075, x, y, wall + 0.0375, 0.005);
+    const n = Math.round(Math.max(w, h) / 0.045);
+    for (let i = 0; i < n; i++) {
+      const t = ((i + 0.5) / n - 0.5) * Math.max(w, h);
+      if (w > h) body.put(new THREE.PlaneGeometry(0.014, h * 0.6), S.hole, x + t, y, wall + 0.076);
+      else body.put(new THREE.PlaneGeometry(w * 0.6, 0.014), S.hole, x, y + t, wall + 0.076);
     }
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 });
   };
-  const cream = heapTexture(['#e9dfc4', '#f1e8cf', '#ded2b2', '#f6efdb'], 3);
-  const mixed = heapTexture(['#7a522c', '#8a8a86', '#e9dfc4', '#5f3f22', '#a5784a'], 4);
+  trunk(1.3, 0.08, 0.76, 3.1);
+  trunk(1.3, 0.08, 0.76, 2.6);
+  trunk(0.08, 1.02, 0.07, 2.63);
+  trunk(1.3, 0.08, 0.76, 2.16);
+  body.box(S.steel, 1.22, 0.036, 0.012, 0.76, 2.85, wall + 0.01, 0.003).box(S.steel, 1.22, 0.036, 0.012, 0.76, 2.38, wall + 0.01, 0.003);
+  let at = 0.2;
+  [[0.13, 0x2a3036], [0.17, 0x2a3036], [0.075, 0xb9bfc2], [0.075, 0xb9bfc2], [0.075, 0xb9bfc2], [0.075, 0xb9bfc2], [0.12, 0x2f4a74], [0.09, 0x2a3036], [0.09, 0xc9cccb]].forEach(([w, color], i) => {
+    const x = at + w / 2;
+    body.box(surf(color, 0, 0.45, 0.4), w - 0.006, 0.27, 0.16, x, 2.85, wall + 0.09, 0.006).box(S.black, w * 0.7, 0.07, 0.01, x, 2.765, wall + 0.172, 0.002);
+    for (let k = 0; k < 4; k++) if ((i * 3 + k) % 5) body.glow(new THREE.PlaneGeometry(0.012, 0.009), k === 3 && i === 1 ? 0xffa526 : 0x2dff96, 1.8, x - w * 0.24, 2.95 - k * 0.022, wall + 0.1712);
+    at += w;
+  });
+  for (let i = 0; i < 9; i++) body.box(S.white, 0.052, 0.17, 0.13, 0.22 + i * 0.056, 2.38, wall + 0.075, 0.005).box(i === 4 ? S.red : S.black, 0.022, 0.042, 0.03, 0.22 + i * 0.056, 2.395, wall + 0.15, 0.004);
+  for (let i = 0; i < 20; i++) body.box([S.grey, S.grey, S.blue, S.grey, tone(S.yellow, 0x8fae2c)][i % 5], 0.021, 0.12, 0.09, 0.84 + i * 0.0225, 2.38, wall + 0.055, 0.003);
+  // Filter and pressure regulator with its gauge
+  const air = [1.16, 1.86];
+  body.box(S.black, 0.24, 0.11, 0.11, air[0], air[1], wall + 0.1, 0.012).rod(S.charcoal, 0.042, 0.09, air[0] - 0.055, air[1] + 0.09, wall + 0.1, 'y', 24);
+  body.pane(new THREE.CapsuleGeometry(0.043, 0.11, 6, 20), air[0] + 0.06, air[1] - 0.11, wall + 0.1);
+  body.put(turned([[0.062, 0], [0.062, 0.028], [0.056, 0.032], [0.053, 0.026], [0, 0.026]], 36), S.chrome, air[0] - 0.055, air[1], wall + 0.155, Math.PI / 2);
+  body.put(new THREE.CircleGeometry(0.053, 30), S.white, air[0] - 0.055, air[1], wall + 0.1815).box(S.red, 0.006, 0.05, 0.002, air[0] - 0.04, air[1] + 0.012, wall + 0.183, 0.0005);
+  const tube = surf(0x2a63d4, 0, 0.32);
+  body.hose(tube, [[air[0] - 0.12, air[1], wall + 0.1], [0.86, 1.84, -0.64], [0.55, 1.6, -0.68], [0.1, 1.36, -0.72], [ejectX - 0.16, EJECT_Y, -0.68], [ejectX - 0.16, EJECT_Y, -0.6]], 0.018);
+  body.hose(S.black, [[0.07, 2.12, wall + 0.06], [0.06, 1.8, -0.7], [-0.02, 1.5, -0.66], [ejectX - 0.27, EJECT_Y + 0.05, -0.6]], 0.02);
+  body.hose(tube, [[air[0] + 0.12, air[1], wall + 0.1], [1.4, 1.85, -0.7], [1.43, 1.5, -0.7], [1.43, 0.3, -0.72]], 0.018);
+  group.add(body.mesh());
+  const signal = stackLight([0x17e884, 0xffa51f], 0.13);
+  signal.group.position.set(1.36, 3.385, -0.55);
+  signal.set(0, 1.7);
+  signal.set(1, 0);
+  group.add(signal.group);
+
+  // Hopper, and the vibrating feeder under it ---------------------------------------------
+  const steel = surf(0xd3d7da, 0.62, 0.36, 0.1, 0.5);
+  const hopper = new Model();
+  funnel(hopper, steel, [0.5, 1.12], [1.08, 1.5], 0.5, -1.12, 3.54, 0);
+  funnel(hopper, steel, [0.5, 1.12], [0.5, 1.12], 0.36, -1.12, 3.18, 0);
+  hopper.box(steel, 0.66, 0.014, 1.28, -1.12, 3.392, 0, 0.003);
+  for (const k of [-1, 1]) {
+    hopper.box(steel, 1.18, 0.012, 0.05, -1.12, 4.045, k * 0.77, 0.003).box(steel, 0.05, 0.012, 1.58, -1.12 + k * 0.565, 4.045, 0, 0.003);
+    for (const x of [-0.3, 0.3]) for (const z of [-0.62, 0.62]) if (k > 0) hopper.screw(-1.12 + x, 3.399, z, 'y', 0.016, S.steel);
+  }
+  group.add(hopper.mesh());
+  const base = new Model();
+  bar(base, 0.08, 1.5, -1.05, 2.6, -0.02, 'z');
+  base.box(tone(S.blue, 0x35557f), 0.56, 0.08, 0.66, -1.05, 2.68, 0, 0.014).box(S.charcoal, 0.2, 0.16, 0.24, -1.05, 2.8, 0, 0.012).rod(S.copper, 0.085, 0.09, -1.05, 2.9, 0, 'y', 28).rod(S.steel, 0.04, 0.12, -1.05, 2.93, 0, 'y', 20);
+  for (const x of [-0.22, 0.22]) for (const z of [-0.24, 0.24]) base.put(new THREE.BoxGeometry(0.014, 0.32, 0.1), S.black, -1.05 + x, 2.86, z, 0, 0, 0.16).screw(-1.05 + x + 0.03, 2.74, z, 'x', 0.014, S.steel);
+  group.add(base.mesh());
+  const trough = new Model();
+  trough.box(steel, 0.8, 0.014, 1.2, -1.05, TRAY.y - 0.022, 0, 0.003).box(S.charcoal, 0.56, 0.03, 0.62, -1.05, TRAY.y - 0.045, 0, 0.006).box(steel, 0.012, 0.13, 1.2, -1.444, TRAY.y + 0.035, 0, 0.003);
+  for (const z of [-0.6, 0.6]) trough.box(steel, 0.8, 0.13, 0.012, -1.05, TRAY.y + 0.035, z, 0.003).box(steel, 0.8, 0.012, 0.04, -1.05, TRAY.y + 0.1, z * 1.03, 0.003);
+  const tray = trough.mesh();
+  group.add(tray);
+
+  // Chute with one groove per lane -------------------------------------------------------
+  const slope = new THREE.Group();
+  const slide = new Model();
+  slide.box(steel, 0.016, run + 0.05, 1.18, 0.006, 0, 0, 0.003).box(S.charcoal, 0.03, run * 0.8, 1.0, -0.018, 0, 0, 0.004);
+  for (let i = 0; i <= NOZZLES; i++) slide.box(steel, 0.03, run + 0.04, 0.007, 0.022, 0, laneZ(i - 0.5), 0.002);
+  for (const z of [-0.6, 0.6]) {
+    slide.box(S.charcoal, 0.09, run + 0.06, 0.022, 0.014, 0, z, 0.005);
+    for (const y of [-0.42, 0, 0.42]) slide.screw(0.014, y, z + Math.sign(z) * 0.011, z > 0 ? 'z' : '-z', 0.014, S.steel);
+  }
+  bar(slide, 0.08, 1.44, -0.08, 0.06, -0.06, 'z');
+  slope.add(slide.mesh());
+  slope.position.set((CHUTE.x0 + CHUTE.x1) / 2 - 0.045, (CHUTE.y0 + CHUTE.y1) / 2 - 0.02, 0);
+  slope.rotation.z = Math.atan2(CHUTE.x1 - CHUTE.x0, -(CHUTE.y1 - CHUTE.y0));
+  group.add(slope);
+
+  // Cameras, light bars and the blue plates behind the falling grain ------------------------
+  const optics = new Model();
+  const away = 0.93;
+  const over = 0.16; // the cameras look down a little, past the other side's plate
+  const camera = visionCamera({ accent: 0x2c55ff }).scale(0.8);
+  const lean = Math.atan2(over, away);
+  for (const k of [-1, 1]) {
+    const [x, y] = [scanX + k * away, SCAN_Y + over];
+    optics.add(camera, x, y, 0, 0, 0, k * (lean - Math.PI / 2));
+    bar(optics, 0.08, 0.98, x + k * 0.33, y - 0.115, -0.3, 'z');
+    optics.box(S.charcoal, 0.2, 0.02, 0.16, x + k * 0.33, y - 0.066, 0, 0.004);
+    for (const h of [0.21, -0.2]) {
+      const lx = scanX + k * 0.33;
+      bar(optics, 0.062, 1.42, lx, SCAN_Y + h, -0.06, 'z', S.charcoal);
+      optics.box(S.alu, 0.05, 0.05, 1.2, lx - k * 0.05, SCAN_Y + h, 0, 0.006).glow(new THREE.BoxGeometry(0.004, 0.034, 1.16), 0xf4f7ff, 3.4, lx - k * 0.076, SCAN_Y + h, 0);
+    }
+    optics.box(S.black, 0.02, 0.12, 1.24, scanX + k * 0.4, SCAN_Y - 0.075, 0, 0.004).glow(new THREE.BoxGeometry(0.004, 0.1, 1.2), 0x1c4596, 1.5, scanX + k * 0.388, SCAN_Y - 0.075, 0);
+    // The thin plane each camera looks through.
+    const fan = new THREE.BufferGeometry();
+    fan.setAttribute('position', new THREE.Float32BufferAttribute([x, y, 0, scanX, SCAN_Y, -HALF, scanX, SCAN_Y, HALF], 3));
+    fan.setAttribute('color', new THREE.Float32BufferAttribute([0.16, 0.3, 1, 0.03, 0.07, 0.3, 0.03, 0.07, 0.3], 3));
+    group.add(new THREE.Mesh(fan, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })));
+  }
+  const scanLine = mesh(new THREE.BoxGeometry(0.005, 0.005, HALF * 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.75, 4), transparent: true, opacity: 0.85 }), scanX, SCAN_Y, 0);
+  scanLine.castShadow = false;
+  group.add(scanLine);
+
+  // Row of air valves with their nozzles ---------------------------------------------------
+  const vx = ejectX - 0.16;
+  optics.box(S.alu, 0.09, 0.09, 1.24, vx, EJECT_Y, 0, 0.006).box(S.charcoal, 0.03, 0.12, 1.2, vx - 0.2, EJECT_Y - 0.01, 0, 0.005);
+  bar(optics, 0.08, 1.46, vx - 0.16, EJECT_Y - 0.1, -0.03, 'z');
+  const nozzle = turned([[0.014, 0], [0.014, 0.02], [0.0095, 0.024], [0.0095, 0.05], [0.005, 0.06], [0, 0.06]], 12);
+  for (let n = 0; n < NOZZLES; n++) {
+    const z = laneZ(n);
+    optics.put(nozzle, S.brass, vx + 0.045, EJECT_Y, z, 0, 0, -Math.PI / 2);
+    optics.box(S.black, 0.11, 0.064, 0.038, vx - 0.102, EJECT_Y + 0.012, z, 0.004).box(S.steel, 0.02, 0.05, 0.03, vx - 0.166, EJECT_Y + 0.012, z, 0.003).screw(vx, EJECT_Y + 0.045, z, 'y', 0.007, S.steel);
+  }
+  group.add(optics.mesh());
+  const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.034, 0.006, 0.02), new THREE.MeshBasicMaterial(), NOZZLES);
+  const cone = new THREE.ConeGeometry(0.06, 0.5, 14, 6, true).rotateZ(Math.PI / 2).translate(0.25, 0, 0);
+  const fade = new Float32Array(cone.attributes.position.count * 3);
+  for (let i = 0; i < fade.length; i++) fade[i] = (1 - cone.attributes.position.getX((i / 3) | 0) / 0.5) ** 1.6 * [0.75, 0.9, 1][i % 3];
+  cone.setAttribute('color', new THREE.BufferAttribute(fade, 3));
+  const jets = new THREE.InstancedMesh(cone, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), NOZZLES);
+  const m4 = new THREE.Matrix4();
+  for (let n = 0; n < NOZZLES; n++) lamps.setMatrixAt(n, m4.makeTranslation(vx - 0.09, EJECT_Y + 0.0465, laneZ(n)));
+  lamps.frustumCulled = jets.frustumCulled = false;
+  group.add(lamps, jets);
+  const lit = Array(NOZZLES).fill(0);
+
+  // Sheets that part the good stream from the bad one, and the crates ---------------------------
+  const guides = new Model();
+  const sheet = (h, x, y, tilt) => guides.put(new THREE.BoxGeometry(0.012, h, 1.28), steel, x, y, 0, 0, 0, tilt);
+  sheet(0.4, SPLIT_X, 0.79, 0);
+  guides.rod(steel, 0.012, 1.28, SPLIT_X, 0.99, 0, 'z', 14);
+  sheet(0.46, -0.1, 0.8, 0.12);
+  sheet(0.34, 1.35, 0.77, -0.06);
+  guides.box(steel, 1.5, 0.52, 0.012, 0.6, 0.85, -0.645, 0.003);
+  for (const x of [SPLIT_X, 1.36, -0.13]) guides.box(S.charcoal, 0.05, 0.05, 0.14, x, 0.72, -0.71, 0.006);
+  group.add(guides.mesh());
+
+  const heapMaterial = (tones, seed) => {
+    const t = canvasTexture(512, 512, (g) => {
+      const random = seeded(seed);
+      g.fillStyle = '#6b5a38';
+      g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 6400; i++) {
+        g.save();
+        g.translate(random() * 512, random() * 512);
+        g.rotate(random() * TAU);
+        g.fillStyle = 'rgb(50 38 18 / 0.4)';
+        g.beginPath();
+        g.ellipse(1.5, 2.2, 10, 4.4, 0, 0, TAU);
+        g.fill();
+        g.fillStyle = tones[(random() * tones.length) | 0];
+        g.beginPath();
+        g.ellipse(0, 0, 9, 3.4, 0, 0, TAU);
+        g.fill();
+        g.restore();
+      }
+    });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 1.5, roughness: 0.7 });
+  };
+  const cream = heapMaterial(['#d9cda9', '#e2d6b6', '#cdbf98', '#e8dfc4'], 3);
+  const mixed = heapMaterial(['#6d4826', '#7c7c78', '#d9cda9', '#533619', '#95683d'], 4);
   const heap = (w, d, h, material, x, y, z) => {
     const g = new THREE.SphereGeometry(1, 40, 14, 0, TAU, 0, Math.PI / 2);
     // Square the footprint so the heap fills its box.
@@ -253,80 +409,11 @@ export function createSort() {
     g.computeVertexNormals();
     const uv = g.attributes.uv;
     for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 1.1, p.getZ(i) * 1.1);
-    material.map.wrapS = material.map.wrapT = THREE.RepeatWrapping;
-    const m = mesh(g, material, x, y, z);
-    group.add(m);
-    return m;
+    group.add(mesh(g, material, x, y, z));
   };
-  heap(0.94, 1.34, 0.2, cream, -1.12, 4.0, 0);
-  const tray = mesh(
-    merge([part(rbox(0.92, 0.03, 1.2, 0.01), metal, -1.03, 3.02, 0), part(rbox(0.92, 0.12, 0.03, 0.01), metal, -1.03, 3.07, 0.6), part(rbox(0.92, 0.12, 0.03, 0.01), metal, -1.03, 3.07, -0.6), part(rbox(0.3, 0.2, 0.5), 0xf3b61f, -1.1, 2.88, 0)]),
-    mats.tinted,
-  );
-  group.add(tray, box(0.6, 0.3, 1.1, sheet, -1.12, 3.42, 0, 0.01));
-
-  // Chute with one groove per lane -------------------------------------------------------
-  const slope = new THREE.Group();
-  const lanes = [part(rbox(0.03, run + 0.05, 1.16, 0.006), 0xd6dadd)];
-  for (let i = 0; i <= NOZZLES; i++) lanes.push(part(rbox(0.026, run + 0.04, 0.007, 0.002), 0xaab1b6, 0.02, 0, laneZ(i - 0.5)));
-  for (const z of [-0.6, 0.6]) lanes.push(part(rbox(0.12, run + 0.05, 0.03, 0.006), dark, 0.03, 0, z));
-  slope.add(mesh(merge(lanes), mats.tintedMetal));
-  slope.position.set((CHUTE.x0 + CHUTE.x1) / 2 - 0.045, (CHUTE.y0 + CHUTE.y1) / 2 - 0.02, 0);
-  slope.rotation.z = Math.atan2(CHUTE.x1 - CHUTE.x0, -(CHUTE.y1 - CHUTE.y0));
-  group.add(slope);
-
-  // Cameras, light bars and the blue background ------------------------------------------
-  const scanX = CHUTE.x1 + dir.x * exit * atScan.t;
-  const glow = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-  for (const [x, turn] of [[-1.12, 0], [1.16, Math.PI]]) {
-    const cam = new THREE.Group();
-    cam.add(mesh(merge([part(rbox(0.36, 0.26, 0.26, 0.03), dark, -0.12, 0, 0), part(rod(0.1, 0.2), 0x15181c, 0.15, 0, 0, 0, 0, Math.PI / 2), part(rod(0.112, 0.04), 0x2c55ff, 0.1, 0, 0, 0, 0, Math.PI / 2)]), mats.tinted));
-    const lens = mesh(new THREE.CircleGeometry(0.08, 32), mats.glass, 0.252, 0, 0);
-    lens.rotation.y = Math.PI / 2;
-    cam.add(lens);
-    cam.position.set(x, SCAN_Y, 0);
-    cam.rotation.y = turn;
-    group.add(cam, box(0.07, 0.07, 0.7, mats.alu, x + (turn ? 0.12 : -0.12), SCAN_Y, -0.45, 0));
-    // The thin plane each camera looks through.
-    const tip = x + (turn ? -0.26 : 0.26);
-    const fan = new THREE.BufferGeometry();
-    fan.setAttribute('position', new THREE.Float32BufferAttribute([tip, SCAN_Y, 0, scanX, SCAN_Y, -HALF, scanX, SCAN_Y, HALF], 3));
-    group.add(new THREE.Mesh(fan, new THREE.MeshBasicMaterial({ color: 0x5b86ff, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false })));
-    for (const y of [SCAN_Y + 0.2, SCAN_Y - 0.17]) {
-      const lx = scanX + (turn ? 0.34 : -0.3);
-      group.add(box(0.07, 0.07, 1.2, mats.dark, lx, y, 0, 0.01));
-      const tube = mesh(new THREE.PlaneGeometry(1.12, 0.05), glow, lx + (turn ? -0.037 : 0.037), y, 0);
-      tube.rotation.y = turn ? -Math.PI / 2 : Math.PI / 2;
-      tube.castShadow = false;
-      group.add(tube);
-    }
-  }
-  const scanLine = mesh(new THREE.BoxGeometry(0.008, 0.008, HALF * 2), new THREE.MeshBasicMaterial({ color: 0x2c55ff, toneMapped: false }), scanX, SCAN_Y, 0);
-  scanLine.castShadow = false;
-  group.add(scanLine);
-
-  // Nozzle bar, splitter and bins ----------------------------------------------------------
-  const ejectX = CHUTE.x1 + dir.x * exit * atEject.t;
-  const bar = [part(rbox(0.16, 0.12, 1.2, 0.01), dark, ejectX - 0.2, EJECT_Y, 0)];
-  for (let n = 0; n < NOZZLES; n++) bar.push(part(rod(0.012, 0.07, 10), metal, ejectX - 0.09, EJECT_Y, laneZ(n), 0, 0, Math.PI / 2));
-  group.add(mesh(merge(bar), mats.tinted), box(0.06, 0.06, 1.44, mats.alu, ejectX - 0.3, EJECT_Y, 0, 0));
-  const lampGeometry = new THREE.BoxGeometry(0.05, 0.012, 0.026);
-  const lamps = new THREE.InstancedMesh(lampGeometry, new THREE.MeshBasicMaterial({ toneMapped: false }), NOZZLES);
-  const jets = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.42, 12, 1, true).rotateZ(Math.PI / 2).translate(0.21, 0, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), NOZZLES);
-  const m4 = new THREE.Matrix4();
-  for (let n = 0; n < NOZZLES; n++) lamps.setMatrixAt(n, m4.makeTranslation(ejectX - 0.2, EJECT_Y + 0.064, laneZ(n)));
-  lamps.frustumCulled = jets.frustumCulled = false;
-  group.add(lamps, jets);
-  const lit = Array(NOZZLES).fill(0);
-
-  const plate = (w, h, x, y, tilt) => {
-    const m = box(w, h, 1.24, sheet, x, y, 0, 0.004);
-    m.rotation.z = tilt;
-    group.add(m);
-  };
-  plate(0.022, 0.42, SPLIT_X, 0.8, 0);
-  plate(0.02, 0.42, -0.1, 0.8, 0.12);
-  plate(0.02, 0.62, 1.32, 0.95, -0.06);
+  heap(0.96, 1.4, 0.24, cream, -1.12, 3.9, 0);
+  const FILL = 0.3;
+  const RISE = 0.15;
   const bins = [
     { x: 0.27, w: 0.72, color: COLORS.blue, heap: cream },
     { x: 1.02, w: 0.68, color: COLORS.ng, heap: mixed },
@@ -334,7 +421,7 @@ export function createSort() {
     const c = crate(b.color, b.w, 1.3, 0.52);
     c.position.set(b.x, 0, 0);
     group.add(c);
-    heap(b.w - 0.09, 1.2, 0.16, b.heap, b.x, 0.3, 0);
+    heap(b.w - 0.09, 1.2, RISE, b.heap, b.x, FILL, 0);
     return b;
   });
 
@@ -394,36 +481,43 @@ export function createSort() {
       }
       g2.strokeRect(o.x0 * 2 - 5, y - 5, (o.x1 - o.x0 + 1) * 2 + 10, (o.y1 - o.y0 + 1) * 2 + 10);
     }
-    screenTexture.needsUpdate = true;
+    screen.texture.needsUpdate = true;
   }
-  const screenTexture = new THREE.CanvasTexture(view);
-  screenTexture.colorSpace = THREE.SRGBColorSpace;
-  const monitor = new THREE.Group();
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false }));
-  screen.position.z = 0.037;
-  monitor.add(box(0.88, 0.88, 0.07, mats.dark, 0, 0, 0, 0.03), screen);
-  monitor.position.set(0.72, 4.0, 0.2);
-  monitor.rotation.y = 0.42;
-  group.add(monitor, box(0.08, 0.3, 0.08, mats.dark, 0.72, 3.5, 0.16, 0.01));
+  const screen = panelScreen(view, 0.46);
+  screen.group.position.set(0.12, 3.78, -0.1);
+  screen.group.rotation.set(0, 0.42, 0);
+  const arm = new Model().put(turned([[0.1, 0], [0.1, 0.012], [0.04, 0.026], [0.034, 0.05]], 28), S.charcoal, 0.03, 3.385, -0.3).rod(S.charcoal, 0.03, 0.4, 0.03, 3.6, -0.3, 'y', 20);
+  group.add(screen.group, arm.mesh());
 
   // Grains --------------------------------------------------------------------------------
-  const grainGeometry = new THREE.SphereGeometry(1, 9, 6);
-  const grainMaterial = new THREE.MeshStandardMaterial({ roughness: 0.6 });
+  const grainGeometry = new THREE.OctahedronGeometry(1, 1);
+  {
+    // Blunter than an egg.
+    const p = grainGeometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = Math.min(0.999, Math.abs(p.getY(i)));
+      const k = (1 - y ** 2.7) ** (1 / 2.7) / Math.sqrt(1 - y * y);
+      p.setX(i, p.getX(i) * k);
+      p.setZ(i, p.getZ(i) * k);
+    }
+  }
+  const grainMaterial = new THREE.MeshStandardMaterial({ roughness: 0.46 });
   const flying = new THREE.InstancedMesh(grainGeometry, grainMaterial, MOVING);
   const resting = new THREE.InstancedMesh(grainGeometry, grainMaterial, RESTING);
+  flying.castShadow = flying.receiveShadow = resting.castShadow = resting.receiveShadow = true;
   flying.frustumCulled = resting.frustumCulled = false;
   resting.count = 0;
   group.add(flying, resting);
   const color = new THREE.Color();
-  const tone = (g) => color.setRGB(...KINDS[g.kind].color.map((v) => (v / 255) * g.shade), THREE.SRGBColorSpace);
+  const dye = (g) => color.setRGB(...KINDS[g.kind].color.map((v) => (v / 255) * g.shade), THREE.SRGBColorSpace);
   const e = new THREE.Euler();
   const q = new THREE.Quaternion();
   const p = new THREE.Vector3();
   const s = new THREE.Vector3();
-  const pose = (m, i, g, rx, ry, rz) => {
+  const pose = (m, i, g, x, y, z, rx, ry, rz) => {
     const k = KINDS[g.kind];
-    m.setMatrixAt(i, m4.compose(p.set(g.x, g.y, g.z), q.setFromEuler(e.set(rx, ry, rz)), s.set(k.wide * 1.12, k.long * 1.12, k.wide * 1.12)));
-    m.setColorAt(i, tone(g));
+    m.setMatrixAt(i, m4.compose(p.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), s.set(k.wide * 1.12, k.long * 1.12, k.wide * 1.12)));
+    m.setColorAt(i, dye(g));
   };
   flying.setColorAt(0, color);
   resting.setColorAt(0, color);
@@ -432,13 +526,11 @@ export function createSort() {
   /** Lay a landed grain on top of the heap in its bin. */
   function lay(g) {
     const b = bins[g.x > SPLIT_X ? 1 : 0];
-    const [u, w] = [(random() - 0.5) * 1.8, (random() - 0.5) * 1.8];
-    g.x = b.x + (u * (b.w - 0.12)) / 2;
-    g.z = (w * 1.16) / 2;
-    g.y = 0.31 + 0.16 * (1 - Math.min(1, u * u * 0.6 + w * w * 0.6));
+    const [u, w] = [(random() - 0.5) * 1.92, (random() - 0.5) * 1.92];
     const i = rested++ % RESTING;
     resting.count = Math.min(rested, RESTING);
-    pose(resting, i, g, Math.PI / 2 + (random() - 0.5) * 0.7, random() * TAU, 0);
+    const far = Math.max(Math.abs(u), Math.abs(w));
+    pose(resting, i, g, b.x + (u * (b.w - 0.12)) / 2, FILL + 0.012 + RISE * (1 - far * far) + random() * 0.022, (w * 1.16) / 2, Math.PI / 2 + (random() - 0.5) * 0.8, random() * TAU, 0);
     resting.instanceMatrix.needsUpdate = resting.instanceColor.needsUpdate = true;
   }
 
@@ -453,22 +545,24 @@ export function createSort() {
       stream.step();
     }
     stream.collect(lay);
-    tray.position.x = dt ? Math.sin(clock * 110) * 0.006 : 0;
+    tray.position.x = dt ? Math.sin(clock * 110) * 0.0035 : 0;
 
+    // The machine runs in fixed steps; carry each grain on by the time that is left over.
     let i = 0;
     for (const g of stream.grains) {
       if (i >= MOVING) break;
-      if (g.state === 'tray') pose(flying, i++, g, 0, g.tilt * 2, Math.PI / 2);
-      else pose(flying, i++, g, g.tilt, 0, (g.state === 'chute' ? slope.rotation.z : 0) + g.roll * (g.blown ? 1 : 0));
+      if (g.state === 'tray') pose(flying, i++, g, g.x + TRAY.speed * g.speed * owed, g.y - 0.006, g.z, 0, g.tilt * 2, Math.PI / 2);
+      else if (g.state === 'chute') pose(flying, i++, g, g.x + dir.x * g.v * owed, g.y + dir.y * g.v * owed, g.z, g.tilt, 0, slope.rotation.z);
+      else pose(flying, i++, g, g.x + g.vx * owed, g.y + g.vy * owed, g.z + g.vz * owed, g.tilt, 0, g.blown ? g.roll : 0);
     }
     flying.count = i;
     flying.instanceMatrix.needsUpdate = flying.instanceColor.needsUpdate = true;
 
     for (let n = 0; n < NOZZLES; n++) {
       lit[n] = stream.valves[n] > 0 ? 1 : Math.max(0, lit[n] - dt * 5);
-      lamps.setColorAt(n, color.setRGB(0.12 + lit[n] * 0.9, 0.14 + lit[n] * 0.12, 0.17 + lit[n] * 0.02));
+      lamps.setColorAt(n, color.setRGB(0.05 + lit[n] * 3, 0.09 + lit[n] * 0.5, 0.06 + lit[n] * 0.05));
       const k = lit[n] > 0.02 ? 0.5 + lit[n] * 0.5 : 0;
-      jets.setMatrixAt(n, m4.makeScale(k, k * lit[n], k * lit[n]).setPosition(ejectX - 0.05, EJECT_Y, laneZ(n)));
+      jets.setMatrixAt(n, m4.makeScale(k, k * lit[n], k * lit[n]).setPosition(vx + 0.1, EJECT_Y, laneZ(n)));
     }
     lamps.instanceColor.needsUpdate = jets.instanceMatrix.needsUpdate = true;
     if (dt) draw();
@@ -478,7 +572,12 @@ export function createSort() {
       listeners.forEach((fn) => fn({ count: stream.count, last }));
     }
   }
-  // Start with a full stream and some grain in the bins.
+  // Start with grain in both crates and a full stream.
+  for (let i = 0; i < RESTING; i++) {
+    const bad = i % 5 === 0 || i % 5 === 2;
+    const kind = bad ? ['dark', 'stone', 'dark', 'broken', 'good'][(random() * 5) | 0] : 'good';
+    lay({ kind, shade: 0.9 + random() * 0.1, x: bad ? 1 : 0 });
+  }
   for (let i = 0; i < 1000; i++) {
     stream.step();
     if (i % 20 === 0) stream.collect(lay);

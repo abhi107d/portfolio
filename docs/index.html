@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Abhishek C, computer vision engineer</title>
 <meta name="description" content="Computer vision engineer. I build the software for inspection machines: measurement, defect detection, 3D scanning, and the link to PLCs and robots.">
-<meta name="theme-color" content="#d5dbdd">
+<meta name="theme-color" content="#0c1017">
 <link rel="canonical" href="https://abhi107d.github.io/portfolio/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Abhishek C, computer vision engineer">
@@ -21,7 +21,7 @@
 <a class="skip" href="#work">Skip to projects</a>
 <canvas id="scene" aria-hidden="true"></canvas>
 <div id="scrim" aria-hidden="true"></div>
-<div id="flash" aria-hidden="true"></div>
+<div id="veil" aria-hidden="true"></div>
 <div id="iris" aria-hidden="true"></div>
 
 <header>
@@ -48,11 +48,11 @@
 <button id="motion" type="button" hidden>Pause motion</button>
 
 <ol id="parts" aria-label="Parts of the camera">
-  <li data-part="light" class="up"><b>Ring light</b><span>Shows the defect</span></li>
-  <li data-part="barrel"><b>Lens</b><span>Calibrated, so pixels become millimetres</span></li>
+  <li data-part="lens"><b>Lens</b><span>Calibrated, so pixels become millimetres</span></li>
   <li data-part="iris" class="up left"><b>Aperture</b><span>Sets light and depth</span></li>
   <li data-part="sensor"><b>Sensor</b><span>Fires when the encoder says so</span></li>
-  <li data-part="board" class="up left"><b>Electronics</b><span>Send the picture to the software</span></li>
+  <li data-part="board" class="up left"><b>Processor</b><span>Finds, measures and decides</span></li>
+  <li data-part="plugs" class="left"><b>Connectors</b><span>Trigger in, light and result out</span></li>
 </ol>
 
 <main>
@@ -74,10 +74,10 @@
     </div>
   </section>
 
-  <section id="eye" class="stage dark long" data-view="eye">
+  <section id="eye" class="stage long" data-view="eye">
     <div class="panel">
       <h2>What it takes to see a part</h2>
-      <p>Software can only judge what the camera shows it. So I work on the whole chain: the light, the calibration, the trigger, the electronics and the code that decides.</p>
+      <p>Software can only judge what the camera shows it. So I work on the whole chain: the light, the calibration, the trigger, the electronics and the code that decides. In VizBot, the smart camera opened here, all of it sits in one housing.</p>
       <label class="slide"><span>Aperture <output id="stop" for="aperture">f/4.0</output></span><input type="range" id="aperture" min="0" max="100" value="57" aria-describedby="stop-note"></label>
       <div class="live wide">
         <div class="view" id="shot" role="img" aria-label="The picture on the sensor"><canvas></canvas><canvas></canvas></div>
@@ -87,7 +87,7 @@
     </div>
   </section>
 
-  <section id="scan" class="stage dark" data-view="scan">
+  <section id="scan" class="stage" data-view="scan">
     <div class="panel">
       <h2>3D scanning with structured light</h2>
       <p>A projector throws stripes on the part and a camera watches how they bend. The shift gives the height at every point. At SensoVision Systems I develop scanning software for rigs with up to four projectors or two cameras.</p>
@@ -197,7 +197,7 @@
         <button type="button" data-sign="thumb" aria-pressed="false">Thumbs up</button>
         <button type="button" data-sign="love" aria-pressed="false">I love you</button>
       </div>
-      <p class="note">This demo uses a simple rule on the finger positions. The project uses the trained network. <a href="https://github.com/abhi107d/sign_bridge">See the code</a></p>
+      <p class="note">Here a robot hand makes the signs and a simple rule reads them from the points. The project uses the trained network. <a href="https://github.com/abhi107d/sign_bridge">See the code</a></p>
     </div>
   </section>
 
@@ -208,7 +208,7 @@
         <p>The 3D scenes above are models. These are recordings and screenshots of the software I work on.</p>
       </div>
       <ul>
-        <li class="case dark">
+        <li class="case">
           <div class="about">
             <h3>3D scans of real boards</h3>
             <p>Measured with projected stripes and one camera. I work on the calibration, the depth calculation and joining scans taken from different directions. The heights are checked with a vernier caliper.</p>
@@ -257,7 +257,7 @@
             </figure>
           </div>
         </li>
-        <li class="case dark">
+        <li class="case">
           <div class="about">
             <h3>VizBot smart camera</h3>
             <p>A camera that inspects on its own and is set up from a web browser. I rebuilt its backend in C++ and Qt 6 with a web console in TypeScript, and added autofocus, light control, offline inspection and production reports.</p>
@@ -285,7 +285,7 @@
             </figure>
           </div>
         </li>
-        <li class="case dark">
+        <li class="case">
           <div class="about">
             <h3>Monitoring a 14&#8209;tank etching line</h3>
             <p>A Windows app that reads the line's PLC, shows every tank live, and records temperatures, batches and alarms.</p>
@@ -312,6 +312,7 @@
             <h3>Software Engineer, AI and Computer Vision</h3>
             <p class="where">SensoVision Systems, Bengaluru</p>
             <p>I develop QualViz in C++ and Qt: classical image processing together with deep-learning detection, classification and segmentation on the GPU. I also work on 3D scanning, on reading sensors through STM32 boards, and on the communication with PLCs and robots.</p>
+            <p>Debugging is a regular part of the job. When a machine misbehaves, I reproduce the fault on the machine or a simulator, trace it through the logs to the camera, network, PLC, firmware or code, and fix the cause.</p>
           </div>
         </li>
         <li>
@@ -357,9 +358,8 @@
           <p>An eddy current sensor for material checks and a depth sensor for height, read by an STM32 and combined with the camera result before the machine sorts the part.</p>
         </li>
         <li>
-          <h3>Hawk Eye</h3>
-          <p>Watches exam-hall video for movements that look like cheating. YOLO and DeepSORT follow each person, and a sequence model classifies the body movement.</p>
-          <p><a href="https://github.com/abhi107d/hawk_eye">See the code</a></p>
+          <h3>A machine that fails on purpose</h3>
+          <p>A simulator that plays the PLC, the encoder and the cameras, and can create faults: double triggers, missing pictures, a slow link. A log analyser then follows every part and shows where one was lost, so bugs are found before they reach a real machine.</p>
         </li>
         <li>
           <h3>Robot arm that follows your hand</h3>
@@ -376,13 +376,14 @@
         <div><dt>Models</dt><dd>PyTorch, TensorFlow, ONNX Runtime, CUDA, detection, classification, segmentation, anomaly detection</dd></div>
         <div><dt>Software</dt><dd>C++17, Python, C, SQL, TypeScript, Qt 5 and 6, PySide6, Django, multithreading, CMake, Git, GitLab CI/CD, Docker, Linux</dd></div>
         <div><dt>Hardware</dt><dd>STM32, ESP32, Arduino, Raspberry Pi, Jetson Nano, I2C, UART, GPIO, encoders, camera triggering</dd></div>
+        <div><dt>Testing</dt><dd>Debugging and bug fixing, log analysis, root cause analysis, gdb, simulators, automated tests in Python</dd></div>
         <div><dt>Machines</dt><dd>Modbus RTU, ASCII and TCP, SLMP, EtherNet/IP, RS-485, RS-232, PLCs, SCARA, Cartesian and 6-axis robots</dd></div>
       </dl>
     </section>
     </div>
   </div>
 
-  <section id="contact" class="stage dark last" data-view="contact">
+  <section id="contact" class="stage last" data-view="contact">
     <div class="panel end">
       <h2>Get in touch</h2>
       <p><a class="mail" href="mailto:abhishek107d@gmail.com">abhishek107d<wbr>@gmail.com</a></p>

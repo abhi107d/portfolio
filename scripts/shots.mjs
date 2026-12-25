@@ -35,7 +35,7 @@ try {
   await send('Runtime.enable');
   await send('Log.enable');
   await send('Page.enable');
-  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: phone ? 2 : 1, mobile: phone });
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: +(process.env.DPR ?? (phone ? 2 : 1)), mobile: phone });
   if (phone) await send('Emulation.setTouchEmulationEnabled', { enabled: true });
   if (process.env.CALM) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await send('Page.navigate', { url: `${process.env.SITE ?? 'http://localhost:4173/'}${query}` });
