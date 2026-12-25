@@ -145,7 +145,7 @@
   <div id="work">
     <section class="sheet built" aria-labelledby="built">
       <h2 id="built">The real software</h2>
-      <p class="intro">The 3D scenes above are models. These are recordings of the software I work on.</p>
+      <p class="intro">The 3D scenes above are models. These are recordings and screenshots of the software I work on.</p>
       <ul>
         <li>
           <div class="pics two">
@@ -169,20 +169,25 @@
           </div>
         </li>
         <li>
-          <div class="pics">
-            <figure>
-              <video src="media/osm-depth.mp4" poster="media/osm-depth.jpg" width="1200" height="680" muted loop playsinline controls preload="none" disablepictureinpicture controlslist="nodownload noremoteplayback" aria-label="The sorting software measuring the depth of each part and counting passed and failed parts"></video>
-              <figcaption>Checking the depth of each part against two limits.</figcaption>
+          <div class="pics two">
+            <figure class="big">
+              <img src="media/qualviz-setup.webp" width="1396" height="778" loading="lazy" alt="Machine setup screen: blocks for the PLC, entry sensor, part tracking, camera, decision and two ejectors joined by lines">
+              <figcaption>Setting up a machine. Each block is a sensor, a camera, a decision or an ejector.</figcaption>
             </figure>
             <figure>
-              <img src="media/osm-cameras.webp" width="1400" height="733" loading="lazy" alt="Overview screen with four cameras, their results and the part counts">
-              <figcaption>Four cameras in one run, tested on simulated parts.</figcaption>
+              <img src="media/qualviz-run.webp" width="1200" height="636" loading="lazy" alt="Run screen overview with the counts for the shift, the speed and the machine controls">
+              <figcaption>Run screen, overview</figcaption>
+            </figure>
+            <figure>
+              <img src="media/qualviz-camera.webp" width="1200" height="638" loading="lazy" alt="Run screen for one camera with the picture, the measurements and the last images">
+              <figcaption>Run screen, one camera</figcaption>
             </figure>
           </div>
           <div class="about">
-            <h3>Optical sorting machine</h3>
-            <p>The software that runs SensoVision's sorting machines. Parts pass several cameras at speed, each one is measured and checked for defects, and air ejectors separate OK from NG.</p>
-            <p>I work on the camera triggering and on matching every picture to the right part, on the threads for the encoder, PLC and cameras, and on one communication layer for all the protocols. I also added the depth sensor, support for more camera brands and the Windows version.</p>
+            <h3>QualViz inspection software</h3>
+            <p>SensoVision's software for machines that photograph parts and sort them. It started on our sorting machines. Now the same program can run different machines, and you set one up by joining blocks on a screen.</p>
+            <p>I built that setup editor and the new interface, with a light and a dark theme. I also made it more stable: I fixed a crash that happened when settings were tested while the cameras were running, and machine messages no longer wait for the screen to finish drawing.</p>
+            <p>On the sorting machines I added eddy current testing and fixed how its results are read. A part without a clear result goes round again.</p>
             <p class="tools">C++, Qt, OpenCV, ONNX Runtime, Modbus, SLMP, EtherNet/IP</p>
           </div>
         </li>

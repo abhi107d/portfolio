@@ -16,7 +16,7 @@ Scrolling moves a camera through a small factory hall. Each station shows one ki
 
 The machines are simulations made for this site. They use no customer data and no company code.
 
-Below the stations are recordings of software I work on (`docs/media/`). They are shown as examples of my work and are not free to reuse.
+Below the stations are recordings and screenshots of software I work on (`docs/media/`). They are shown as examples of my work and are not free to reuse.
 
 ## Run it
 
