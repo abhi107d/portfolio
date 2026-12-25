@@ -136,3 +136,89 @@ export function difference(golden, image, w, h, { threshold = 60, minArea = 24 }
   }
   return regions(mask, w, h).list.filter((r) => r.area >= minArea);
 }
+
+/**
+ * Reads a line-scan picture one row at a time, as it arrives from the camera, and
+ * reports every object as soon as it has passed completely.
+ * `row` is RGB, `back` the background colour of the belt or light bar.
+ */
+export function createStripReader({ width, back, onObject }) {
+  let open = [];
+  let line = 0;
+  const isBack = (row, i) => Math.abs(row[i] - back[0]) + Math.abs(row[i + 1] - back[1]) + Math.abs(row[i + 2] - back[2]) < 90;
+  return function push(row) {
+    // 1. Runs of object pixels in this row.
+    const runs = [];
+    for (let x = 0; x < width; x++) {
+      if (isBack(row, x * 3)) continue;
+      const run = { x0: x, x1: x, n: 0, sx: 0, light: 0, tint: 0, dark: 0, darkX: 0 };
+      for (; x < width && !isBack(row, x * 3); x++) {
+        const [r, g, b] = [row[x * 3], row[x * 3 + 1], row[x * 3 + 2]];
+        const light = (r + g + b) / 3;
+        run.x1 = x;
+        run.n++;
+        run.sx += x;
+        run.light += light;
+        run.tint += r - b;
+        if (light < 188) {
+          run.dark++;
+          run.darkX += x;
+        }
+      }
+      runs.push(run);
+    }
+    // 2. Join them to the objects they touch in the row before.
+    const next = [];
+    for (const run of runs) {
+      let home = null;
+      for (const o of open) {
+        if (o.gone || !o.last.some((l) => l.x0 <= run.x1 + 1 && l.x1 >= run.x0 - 1)) continue;
+        if (!home) home = o;
+        else {
+          for (const k of ['n', 'sx', 'sy', 'light', 'tint', 'dark', 'darkX', 'darkY']) home[k] += o[k];
+          home.x0 = Math.min(home.x0, o.x0);
+          home.x1 = Math.max(home.x1, o.x1);
+          home.y0 = Math.min(home.y0, o.y0);
+          home.now.push(...o.now);
+          home.last.push(...o.last);
+          o.gone = true;
+        }
+      }
+      if (!home) {
+        home = { n: 0, sx: 0, sy: 0, light: 0, tint: 0, dark: 0, darkX: 0, darkY: 0, x0: run.x0, x1: run.x1, y0: line, last: [], now: [], gone: false };
+        open.push(home);
+      }
+      for (const k of ['n', 'sx', 'light', 'tint', 'dark', 'darkX']) home[k] += run[k];
+      home.sy += run.n * line;
+      home.darkY += run.dark * line;
+      home.x0 = Math.min(home.x0, run.x0);
+      home.x1 = Math.max(home.x1, run.x1);
+      home.now.push(run);
+    }
+    // 3. Objects without a run in this row are complete.
+    for (const o of open) {
+      if (o.gone) continue;
+      if (o.now.length) {
+        o.last = o.now;
+        o.now = [];
+        next.push(o);
+      } else {
+        onObject({
+          area: o.n, x: o.sx / o.n, y: o.sy / o.n, x0: o.x0, x1: o.x1, y0: o.y0, y1: line - 1,
+          light: o.light / o.n, tint: o.tint / o.n, dark: o.dark / o.n,
+          darkX: o.dark ? o.darkX / o.dark : 0, darkY: o.dark ? o.darkY / o.dark : 0,
+        });
+      }
+    }
+    open = next;
+    line++;
+  };
+}
+
+/** Sort one object from the strip. `size` is the picture area of a whole grain. */
+export function judgeGrain(o, size) {
+  if (o.area < size * 0.12) return { ok: true, reason: 'Dust' };
+  if (o.dark > 0.24) return { ok: false, reason: o.tint < 34 ? 'Stone' : 'Discoloured', x: o.darkX, y: o.darkY };
+  if (o.area < size * 0.62) return { ok: false, reason: 'Broken', x: o.x, y: o.y };
+  return { ok: true, reason: 'Whole grain' };
+}

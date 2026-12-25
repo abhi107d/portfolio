@@ -9,7 +9,7 @@
 <link rel="canonical" href="https://abhi107d.github.io/portfolio/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Abhishek C, computer vision engineer">
-<meta property="og:description" content="An inspection camera that comes apart as you scroll, then working 3D models of what I build: scanning, measurement, robots, circuit boards and sign language.">
+<meta property="og:description" content="An inspection camera that comes apart as you scroll, then working 3D models of what I build: scanning, measurement, grain sorting, robots, circuit boards and sign language.">
 <meta property="og:url" content="https://abhi107d.github.io/portfolio/">
 <meta property="og:image" content="https://abhi107d.github.io/portfolio/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -37,6 +37,7 @@
   <a href="#eye"><span>The camera</span></a>
   <a href="#scan"><span>3D scanning</span></a>
   <a href="#line"><span>Inspection line</span></a>
+  <a href="#sort"><span>Grain sorting</span></a>
   <a href="#robot"><span>Robots</span></a>
   <a href="#board"><span>Circuit boards</span></a>
   <a href="#hand"><span>Sign language</span></a>
@@ -121,6 +122,30 @@
         <button type="button" data-defect="chip">Chipped edge</button>
       </div>
       <p class="note" id="line-note" aria-live="polite">Your browser measures each picture as it is taken. The result is not scripted.</p>
+    </div>
+  </section>
+
+  <section id="sort" class="stage" data-view="sort">
+    <div class="panel">
+      <h2>Sorting grain in free fall</h2>
+      <p>Grain slides down a chute and falls past a line-scan camera. The software finds each grain, picks the air nozzle in its path and sends the moment to fire over Modbus TCP. I wrote the application, the PLC logic and the STM32 firmware for the ejection.</p>
+      <p class="tools">Line-scan cameras, Modbus TCP, PLC, STM32</p>
+      <div class="live">
+        <div class="view" id="sort-view"></div>
+        <dl class="read pairs">
+          <div><dt>Checked</dt><dd id="sort-checked">0</dd></div>
+          <div><dt>Blown out</dt><dd id="sort-removed">0</dd></div>
+          <div><dt>Good ones lost</dt><dd id="sort-lost">0</dd></div>
+          <div><dt>Last bad one</dt><dd id="sort-last">--</dd></div>
+        </dl>
+      </div>
+      <div class="try" role="group" aria-label="Add a handful of bad grains">
+        <span>Add a handful of:</span>
+        <button type="button" data-grain="dark">Discoloured</button>
+        <button type="button" data-grain="broken">Broken</button>
+        <button type="button" data-grain="stone">Stones</button>
+      </div>
+      <p class="note" id="sort-note" aria-live="polite">The picture grows line by line and every grain is judged from its pixels. Slowed down so you can follow it.</p>
     </div>
   </section>
 
@@ -321,7 +346,7 @@
       <ul class="cards">
         <li>
           <h3>Sorting grain with line-scan cameras</h3>
-          <p>The software finds each grain in a continuous picture, picks the air nozzle in its path and fires at the right moment. I wrote the application, the PLC logic and the STM32 firmware for the ejection.</p>
+          <p>The software finds each grain in a continuous picture, picks the air nozzle in its path and fires at the right moment. I wrote the application, the PLC logic and the STM32 firmware for the ejection. <a href="#sort">See the 3D model run</a></p>
         </li>
         <li>
           <h3>Updates for machines in the field</h3>

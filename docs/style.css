@@ -57,7 +57,7 @@ a:hover { text-decoration-thickness: 2px; }
 #scrim { background: linear-gradient(90deg, rgb(12 16 23 / 0.8), rgb(12 16 23 / 0.55) 28%, rgb(12 16 23 / 0) 50%); }
 body[data-place="top"] #scrim { background: radial-gradient(60% 80% at 0 100%, rgb(213 219 221 / 0.8), rgb(213 219 221 / 0) 62%); }
 .ready[data-place="top"] .name { opacity: 0; } /* the big name is right below it */
-body:is([data-place="line"], [data-place="robot"], [data-place="board"], [data-place="hand"]) #scrim {
+body:is([data-place="line"], [data-place="sort"], [data-place="robot"], [data-place="board"], [data-place="hand"]) #scrim {
   background: linear-gradient(180deg, rgb(213 219 221 / 0.94), rgb(213 219 221 / 0) 100px), linear-gradient(90deg, rgb(213 219 221 / 0.97), rgb(213 219 221 / 0.93) 36%, rgb(213 219 221 / 0) 50%);
 }
 
@@ -161,6 +161,8 @@ button, .button {
 dt { color: var(--soft); font-size: 0.86rem; line-height: 1.35; }
 .read { display: grid; gap: 7px; }
 .read dd, .joints dd { font: 500 0.86rem/1.4 "Martian Mono Variable", monospace; font-stretch: 85%; }
+.pairs { grid-template-columns: repeat(3, auto); justify-content: start; gap: 10px 24px; }
+.pairs :last-child { grid-column: 1 / -1; }
 .verdict { display: inline-block; min-width: 2.7em; text-align: center; padding: 2px 8px; border-radius: 4px; background: #59646e; color: #fff; font-weight: 700; }
 .verdict[data-ok="true"] { background: var(--ok); }
 .verdict[data-ok="false"] { background: var(--ng); }
@@ -256,7 +258,7 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 0.9rem; line-height
   #eye::after { height: 170vh; }
   #scrim { background: linear-gradient(0deg, rgb(12 16 23 / 0.94), rgb(12 16 23 / 0.8) 42%, rgb(12 16 23 / 0) 62%); }
   body[data-place="top"] #scrim { background: linear-gradient(0deg, rgb(213 219 221 / 0.97), rgb(213 219 221 / 0.92) 32%, rgb(213 219 221 / 0) 50%); }
-  body:is([data-place="line"], [data-place="robot"], [data-place="board"], [data-place="hand"]) #scrim {
+  body:is([data-place="line"], [data-place="sort"], [data-place="robot"], [data-place="board"], [data-place="hand"]) #scrim {
     background: linear-gradient(180deg, rgb(213 219 221 / 0.96) 50px, rgb(213 219 221 / 0) 92px);
   }
   .live { grid-template-columns: 116px 1fr; gap: 14px; }
@@ -285,6 +287,7 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 0.9rem; line-height
   .case { grid-template-columns: 1fr; align-content: center; }
   #ruler a:not(:hover, :focus-visible) span { opacity: 0; }
   .panel:not(.hero, .end) { width: calc(44vw + var(--edge) * 0.5); }
+  .pairs { grid-template-columns: repeat(2, auto); }
   #shot { max-width: 210px; }
   .live.wide:has(#shot) { grid-template-columns: 1fr; gap: 10px; }
   .end .note { max-width: 24em; }
@@ -307,7 +310,7 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 0.9rem; line-height
 .flat .panel { position: static; min-height: 0; padding-top: 110px; padding-bottom: 110px; }
 .flat .panel > * { opacity: 1; translate: none; }
 .flat .dark:not(.case) { background: var(--night); }
-.flat :is(#line, #robot, #board, #hand) { background: var(--hall); }
+.flat :is(#line, #sort, #robot, #board, #hand) { background: var(--hall); }
 .flat :is(.live, .try, .joints, .frame, .sign, .note) { display: none; }
 
 @media (prefers-reduced-motion: reduce) {

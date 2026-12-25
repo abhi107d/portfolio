@@ -20,7 +20,7 @@ export const DEFECTS = {
   chip: { label: 'Chipped edge', geometry: { chip: true } },
 };
 
-function crate(color, w, d, h) {
+export function crate(color, w, d, h) {
   const t = 0.04;
   return mesh(
     merge([

@@ -5,6 +5,7 @@ import { hex } from './modbus.js';
 import { createScan } from './scan.js';
 import { createEye, fStop, PARTS } from './eye.js';
 import { createLine, DEFECTS, SPEC } from './line.js';
+import { createSort } from './sort.js';
 import { createRobot } from './robot.js';
 import { createBoard } from './board.js';
 import { createHand } from './hand.js';
@@ -43,10 +44,11 @@ function start() {
 
   // Where the camera stands ----------------------------------------------------
   // [position, target] at the start and end of each section, relative to its station.
-  const X = { line: 0, robot: 11.5, board: 20, hand: 26.5 };
+  const X = { line: 0, sort: 10, robot: 19, board: 27.5, hand: 34 };
   const VIEWS = {
     scan: [[[3.4, 3.3, 5.6], [0, 0.95, 0]], [[-1.2, 4.4, 5.0], [0, 0.85, 0]]],
     line: [[[-2.6, 3.2, 8.2], [0.55, 1.5, 0]], [[3.8, 3.0, 6.9], [1.25, 1.3, 0.2]]],
+    sort: [[[3.9, 3.3, 7.2], [0.0, 2.2, 0]], [[3.1, 2.5, 3.9], [0.2, 1.62, 0]]],
     robot: [[[-2.6, 2.9, 7.7], [0, 1.05, 0.3]], [[2.7, 3.1, 7.0], [0, 1.0, 0.4]]],
     board: [[[-2.2, 4.4, 6.2], [0, 1.1, 0]], [[1.7, 5.3, 5.0], [0, 1.0, 0.05]]],
     hand: [[[-1.5, 2.4, 6.9], [0, 1.9, 0]], [[1.5, 2.3, 6.2], [0, 1.9, 0]]],
@@ -238,9 +240,9 @@ function start() {
       scene.add(m);
     };
     const yellow = new THREE.MeshStandardMaterial({ color: 0xe9b325, roughness: 0.7 });
-    paint(46, 0.09, 13, 2.9, yellow);
-    paint(46, 0.09, 13, 4.9, yellow);
-    const words = { line: 'INSPECTION LINE', robot: 'ROBOT CELL', board: 'BOARD INSPECTION', hand: 'SIGN-BRIDGE' };
+    paint(56, 0.09, 17, 2.9, yellow);
+    paint(56, 0.09, 17, 4.9, yellow);
+    const words = { line: 'INSPECTION LINE', sort: 'GRAIN SORTER', robot: 'ROBOT CELL', board: 'BOARD INSPECTION', hand: 'SIGN-BRIDGE' };
     for (const [k, text] of Object.entries(words)) {
       const map = canvasTexture(1024, 128, (c) => {
         c.fillStyle = '#ffffff';
@@ -254,20 +256,20 @@ function start() {
 
     // Columns and light strips along the back.
     const frame = [];
-    for (let x = -14; x <= 42; x += 7) {
+    for (let x = -14; x <= 49; x += 7) {
       frame.push(part(rbox(0.34, 6.6, 0.34), 0xb7bfc3, x, 3.3, -6.6));
       frame.push(part(rbox(0.6, 0.12, 0.6), 0x8f989d, x, 0.06, -6.6));
     }
-    frame.push(part(rbox(60, 0.36, 0.24), 0xb7bfc3, 13, 6.4, -6.6));
+    frame.push(part(rbox(68, 0.36, 0.24), 0xb7bfc3, 17, 6.4, -6.6));
     scene.add(mesh(merge(frame), mats.tinted));
     const strip = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false });
-    for (let x = -10.5; x <= 39; x += 7) {
+    for (let x = -10.5; x <= 46; x += 7) {
       const s = mesh(new THREE.BoxGeometry(4.6, 0.07, 0.14), strip, x, 6.1, -6.45);
       s.castShadow = false;
       scene.add(s);
     }
 
-    const stations = { line: createLine({ renderer }), robot: createRobot(), board: createBoard({ renderer }), hand: createHand() };
+    const stations = { line: createLine({ renderer }), sort: createSort(), robot: createRobot(), board: createBoard({ renderer }), hand: createHand() };
     for (const [k, s] of Object.entries(stations)) {
       s.group.position.x = X[k];
       scene.add(s.group);
@@ -284,7 +286,7 @@ function start() {
 
   // Read-outs and controls ------------------------------------------------------------
   function wire() {
-    const { line, robot, board, hand } = hall;
+    const { line, sort, robot, board, hand } = hall;
 
     $('#line-view').append(line.view);
     line.view.setAttribute('role', 'img');
@@ -305,6 +307,25 @@ function start() {
         $('#line-note').textContent = `${DEFECTS[b.dataset.defect].label}: on its way to the camera.`;
       }),
     );
+
+    $('#sort-view').append(sort.view);
+    sort.view.setAttribute('role', 'img');
+    sort.view.setAttribute('aria-label', 'Line-scan picture of the falling grains, with the bad ones boxed in red');
+    const names = { dark: 'discoloured grains', broken: 'broken grains', stone: 'stones' };
+    $$('[data-grain]').forEach((b) =>
+      b.addEventListener('click', () => {
+        play();
+        sort.drop(b.dataset.grain);
+        $('#sort-note').textContent = `A handful of ${names[b.dataset.grain]} is on its way down the feeder.`;
+      }),
+    );
+    sort.onCount(({ count, last }) => {
+      if (place !== 'sort') return;
+      $('#sort-checked').textContent = count.checked.toLocaleString('en-IN');
+      $('#sort-removed').textContent = count.removed.toLocaleString('en-IN');
+      $('#sort-lost').textContent = count.lost.toLocaleString('en-IN');
+      if (last) $('#sort-last').textContent = `${last.reason}, nozzle ${last.nozzle}`;
+    });
 
     const drive = $('#drive');
     drive.addEventListener('click', () => {
