@@ -171,6 +171,24 @@
         <li>
           <div class="pics">
             <figure>
+              <video src="media/osm-depth.mp4" poster="media/osm-depth.jpg" width="1200" height="680" muted loop playsinline controls preload="none" disablepictureinpicture controlslist="nodownload noremoteplayback" aria-label="The sorting software measuring the depth of each part and counting passed and failed parts"></video>
+              <figcaption>Checking the depth of each part against two limits.</figcaption>
+            </figure>
+            <figure>
+              <img src="media/osm-cameras.webp" width="1400" height="733" loading="lazy" alt="Overview screen with four cameras, their results and the part counts">
+              <figcaption>Four cameras in one run, tested on simulated parts.</figcaption>
+            </figure>
+          </div>
+          <div class="about">
+            <h3>Optical sorting machine</h3>
+            <p>The software that runs SensoVision's sorting machines. Parts pass several cameras at speed, each one is measured and checked for defects, and air ejectors separate OK from NG.</p>
+            <p>I work on the camera triggering and on matching every picture to the right part, on the threads for the encoder, PLC and cameras, and on one communication layer for all the protocols. I also added the depth sensor, support for more camera brands and the Windows version.</p>
+            <p class="tools">C++, Qt, OpenCV, ONNX Runtime, Modbus, SLMP, EtherNet/IP</p>
+          </div>
+        </li>
+        <li>
+          <div class="pics">
+            <figure>
               <video src="media/smart-camera.mp4" poster="media/smart-camera.jpg" width="1200" height="548" muted loop playsinline controls preload="none" disablepictureinpicture controlslist="nodownload noremoteplayback" aria-label="The VizBot web console: inspection areas are drawn over the live camera picture"></video>
               <figcaption>Drawing inspection areas on the live picture, in the browser.</figcaption>
             </figure>
@@ -194,24 +212,6 @@
             <p>The application for the gantry machine. It learns from a good board, steps over each new one, stitches the pictures as they arrive and marks every difference for review.</p>
             <p>I wrote it together with the gantry firmware. One sheet of dots calibrates both the camera and the motors in millimetres.</p>
             <p class="tools">C++, Qt, OpenCV, Arduino, Modbus TCP</p>
-          </div>
-        </li>
-        <li>
-          <div class="pics two">
-            <figure class="big">
-              <video src="media/log-analyser.mp4" poster="media/log-analyser.jpg" width="1100" height="646" muted loop playsinline controls preload="none" disablepictureinpicture controlslist="nodownload noremoteplayback" aria-label="The log analyser showing events, a timeline of each part, and findings"></video>
-              <figcaption>The log analyser, from overview to a single part.</figcaption>
-            </figure>
-            <figure class="big">
-              <img src="media/machine-setup.webp" width="1400" height="222" loading="lazy" alt="A machine drawn as connected blocks: PLC, part source, camera, decision, outputs">
-              <figcaption>A machine described as a drawing.</figcaption>
-            </figure>
-          </div>
-          <div class="about">
-            <h3>Finding faults on a fast line</h3>
-            <p>A sorting machine passes hundreds of parts a minute, so a fault that shows once an hour is hard to catch. For QualViz I built a log analyser that follows each part from the first sensor to the ejector, a simulator to test without a machine, and a self-test that checks the cameras, lights and PLC link and writes a report.</p>
-            <p>Now I am building a setup page where an engineer draws the machine as a flow instead of editing configuration files.</p>
-            <p class="tools">C++, Qt, Python, multithreading</p>
           </div>
         </li>
         <li>
