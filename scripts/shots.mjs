@@ -39,14 +39,14 @@ try {
   if (phone) await send('Emulation.setTouchEmulationEnabled', { enabled: true });
   if (process.env.CALM) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await send('Page.navigate', { url: `${process.env.SITE ?? 'http://localhost:4173/'}${query}` });
-  await wait(3500);
+  await wait(500);
   for (const shot of shots) {
     const cut = shot.indexOf('=');
     const name = shot.slice(0, cut);
     const r = await send('Runtime.evaluate', { expression: shot.slice(cut + 1), returnByValue: true, awaitPromise: true });
     console.log(name, JSON.stringify(r.result?.value ?? r.exceptionDetails?.exception?.description ?? null));
     if (name.startsWith('-')) continue;
-    await wait(500);
+    await wait(180);
     const { data } = await send('Page.captureScreenshot', { format: 'jpeg', quality: 88 });
     writeFileSync(path.join(out, `${name}.jpg`), Buffer.from(data, 'base64'));
   }

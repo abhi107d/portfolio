@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { COLORS, mats, mesh, merge, part, rbox, canvasTexture, clamp, damp, lerp, smooth } from './kit.js';
 import { hex } from './modbus.js';
 import { createScan } from './scan.js';
+import { createEye, fStop, PARTS } from './eye.js';
 import { createLine, DEFECTS, SPEC } from './line.js';
 import { createRobot } from './robot.js';
 import { createBoard } from './board.js';
@@ -37,24 +38,30 @@ function start() {
 
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 90);
   const scan = createScan({ renderer, environment, small });
+  const eye = createEye({ renderer, small });
   let hall = null;
 
   // Where the camera stands ----------------------------------------------------
   // [position, target] at the start and end of each section, relative to its station.
   const X = { line: 0, robot: 11.5, board: 20, hand: 26.5 };
   const VIEWS = {
-    top: [[[0.7, 3.0, 8.1], [0, 1.25, 0]], [[1.2, 3.1, 7.2], [0, 1.1, 0]]],
     scan: [[[3.4, 3.3, 5.6], [0, 0.95, 0]], [[-1.2, 4.4, 5.0], [0, 0.85, 0]]],
     line: [[[-2.6, 3.2, 8.2], [0.55, 1.5, 0]], [[3.8, 3.0, 6.9], [1.25, 1.3, 0.2]]],
     robot: [[[-2.6, 2.9, 7.7], [0, 1.05, 0.3]], [[2.7, 3.1, 7.0], [0, 1.0, 0.4]]],
     board: [[[-2.2, 4.4, 6.2], [0, 1.1, 0]], [[1.7, 5.3, 5.0], [0, 1.0, 0.05]]],
     hand: [[[-1.5, 2.4, 6.9], [0, 1.9, 0]], [[1.5, 2.3, 6.2], [0, 1.9, 0]]],
-    contact: [[[13, 9, 29], [12.2, 1.0, 0]], [[12, 11, 31], [12, 0.6, 0]]],
+  };
+  // The inspection camera turns instead: heading, tilt, how far it is taken apart, and the room it needs [width, height].
+  const EYE = {
+    top: [{ yaw: 0.62, pitch: 0.16, apart: 0, w: 2.9, h: 3.05 }, { yaw: 0.2, pitch: 0.2, apart: 0.12, w: 3.0, h: 3.1 }],
+    eye: [{ yaw: -0.74, pitch: 0.46, apart: 1, w: 6.5, h: 5.6 }, { yaw: -1.02, pitch: 0.36, apart: 1, w: 7.0, h: 5.4 }],
+    contact: [{ yaw: -0.62, pitch: 0.14, apart: 0, w: 3.3, h: 3.4 }, { yaw: -0.5, pitch: 0.1, apart: 0, w: 3.3, h: 3.3 }],
   };
   const sections = $$('[data-view]').map((el) => ({ el, name: el.dataset.view, panel: el.querySelector('.panel'), seen: 1, a: 0, b: 0 }));
   let H = 1;
   let W = 1;
   let mobile = false;
+  const LIFT = 0.1; // on phones the camera sits this much above the middle
   function measure() {
     W = innerWidth;
     H = innerHeight;
@@ -73,14 +80,30 @@ function start() {
     const end = document.documentElement.scrollHeight - H;
     last.a = Math.min(last.a, end - 1);
     last.b = end;
+    const lift = mobile ? LIFT : 0;
+    eye.fitName({ distance: stand(EYE.top[0], 'top', 1), fov: camera.fov, aspect: W / H, height: H, top: 74, margin: mobile ? 0.05 : 0.034, high: lift, shift: mobile ? 0 : heroShift() });
+    for (const el of cases) el.style.setProperty('--stick', `${Math.min(0, H - el.offsetHeight)}px`);
   }
-
+  /** The first view sits a little right of the middle, more on narrow screens, to clear the words. */
+  const heroShift = () => (W < 1280 ? 0.13 : 0.02);
+  /** Distance at which the inspection camera fits its part of the screen. */
+  function stand(e, place, free) {
+    const tan = Math.tan((camera.fov * Math.PI) / 360) * 2;
+    const wide = mobile ? (place === 'eye' ? 0.92 : 0.8) : place === 'eye' ? 0.6 : 0.46;
+    const high = mobile ? (place === 'eye' ? free * 0.8 : 0.46) : place === 'eye' ? 0.86 : 0.8;
+    return Math.max(e.w / (tan * (W / H) * wide), e.h / (tan * high));
+  }
+  const cases = $$('.case');
   const world = (name, i) => {
     const [p, t] = VIEWS[name][i];
     const x = X[name] ?? 0;
     return { p: new THREE.Vector3(p[0] + x, p[1], p[2]), t: new THREE.Vector3(t[0] + x, t[1], t[2]) };
   };
-  const pose = { p: new THREE.Vector3(), t: new THREE.Vector3(), place: 'top', scene: 'scan', white: 0, dusk: 0, shift: 1, free: 1 };
+  const pose = { p: new THREE.Vector3(), t: new THREE.Vector3(), place: 'top', scene: 'eye', white: 0, shut: 0, dark: 0, shift: 1, free: 1, step: 0, yaw: 0, pitch: 0, apart: 0, far: 6 };
+  const mixEye = (a, b, k, place, free) => {
+    for (const key of ['yaw', 'pitch', 'apart']) pose[key] = lerp(a[key], b[key], k);
+    pose.far = stand({ w: lerp(a.w, b.w, k), h: lerp(a.h, b.h, k) }, place, free);
+  };
   /** Texts fade out on leaving and in on arriving, so two never share the screen. */
   function fade(y) {
     sections.forEach((s, i) => {
@@ -91,7 +114,7 @@ function start() {
       else if (after && y > s.b && after.name !== 'contact') o = 1 - smooth(((y - s.b) / (after.a - s.b)) * 2.2);
       if (o === s.seen) return;
       s.seen = o;
-      s.panel.style.opacity = o;
+      s.panel.style.setProperty('--o', o.toFixed(3));
       s.panel.style.visibility = o ? '' : 'hidden';
     });
   }
@@ -101,21 +124,27 @@ function start() {
     while (i < sections.length - 1 && y >= sections[i + 1].a) i++;
     const s = sections[i];
     const next = sections[i + 1];
-    pose.white = 0;
-    pose.dusk = s.name === 'contact' ? 1 : 0;
-    pose.shift = s.name === 'contact' ? 0 : 1;
+    pose.white = pose.shut = 0;
+    pose.dark = s.name === 'top' ? 0 : 1;
+    pose.shift = s.name === 'top' ? 0 : 1;
     pose.place = s.name;
     pose.free = next ? lerp(s.free, next.free, smooth(clamp((y - s.b) / (next.a - s.b)))) : 1;
     if (y <= s.b || !next) {
       const k = s.b > s.a ? clamp((y - s.a) / (s.b - s.a)) : 0;
-      const a = world(s.name, 0);
-      const b = world(s.name, 1);
-      pose.p.lerpVectors(a.p, b.p, k);
-      pose.t.lerpVectors(a.t, b.t, k);
+      pose.step = k;
+      if (EYE[s.name]) {
+        // The first third of the walk-through finishes the turn, so the parts settle before the reading starts.
+        mixEye(...EYE[s.name], k, s.name, s.free);
+      } else {
+        const a = world(s.name, 0);
+        const b = world(s.name, 1);
+        pose.p.lerpVectors(a.p, b.p, k);
+        pose.t.lerpVectors(a.t, b.t, k);
+      }
     } else {
       const k = clamp((y - s.b) / (next.a - s.b));
-      const a = world(s.name, 1);
-      const b = world(next.name, 0);
+      const a = EYE[s.name] ? null : world(s.name, 1);
+      const b = EYE[next.name] ? null : world(next.name, 0);
       if (s.name === 'scan') {
         // Fly into the projector; the white frame hides the change of scene.
         pose.white = smooth(1 - Math.abs(k - 0.5) / 0.32);
@@ -130,11 +159,39 @@ function start() {
           pose.t.copy(b.t);
         }
       } else if (next.name === 'contact') {
-        pose.dusk = smooth(k * 1.6 - 0.3);
-        pose.shift = 1 - smooth(k);
-        pose.p.lerpVectors(a.p, b.p, smooth(k));
-        pose.t.lerpVectors(a.t, b.t, smooth(k));
-        if (k > 0.4) pose.place = 'contact';
+        // The project sheet covers the picture here, so the cut is never seen.
+        if (k > 0.5) {
+          pose.place = 'contact';
+          mixEye(...EYE.contact, 0, 'contact', 1);
+        } else {
+          pose.p.copy(a.p);
+          pose.t.copy(a.t);
+        }
+      } else if (s.name === 'top') {
+        // Lights off, and the camera comes apart.
+        const e = smooth(k);
+        pose.dark = smooth(k * 1.7 - 0.15);
+        pose.shift = e;
+        mixEye(EYE.top[1], EYE.eye[0], e, 'eye', pose.free);
+        pose.far = lerp(stand(EYE.top[1], 'top', s.free), stand(EYE.eye[0], 'eye', next.free), e);
+        if (k > 0.45) pose.place = 'eye';
+      } else if (s.name === 'eye') {
+        // Back together, then into the lens as the aperture closes. It opens again on the scanner.
+        if (k < 0.5) {
+          const e = smooth(k * 2.3);
+          mixEye(EYE.eye[1], { yaw: 0, pitch: 0, apart: 0, w: 3, h: 3 }, e, 'eye', pose.free);
+          const near = Math.pow(clamp(k * 2.6 - 0.3), 2);
+          pose.far = lerp(pose.far, 2.1, near);
+          pose.shift = 1 - smooth(k * 2.2);
+          pose.shut = smooth((k - 0.26) / 0.22);
+          pose.step = 1;
+        } else {
+          const e = smooth((k - 0.5) * 2);
+          pose.place = 'scan';
+          pose.shut = 1 - smooth((k - 0.53) / 0.4);
+          pose.p.copy(b.p).add(new THREE.Vector3(-1.4 * (1 - e), 2.2 * (1 - e), 1.2 * (1 - e)));
+          pose.t.copy(b.t);
+        }
       } else {
         const e = smooth(k);
         pose.p.lerpVectors(a.p, b.p, e);
@@ -145,7 +202,7 @@ function start() {
         if (k > 0.5) pose.place = next.name;
       }
     }
-    pose.scene = ['top', 'scan'].includes(pose.place) ? 'scan' : 'hall';
+    pose.scene = EYE[pose.place] ? 'eye' : pose.place === 'scan' ? 'scan' : 'hall';
     return pose;
   }
 
@@ -211,38 +268,13 @@ function start() {
     }
 
     const stations = { line: createLine({ renderer }), robot: createRobot(), board: createBoard({ renderer }), hand: createHand() };
-    const lamps = [];
     for (const [k, s] of Object.entries(stations)) {
       s.group.position.x = X[k];
       scene.add(s.group);
-      const lamp = new THREE.PointLight(0xffd9a8, 0, 11, 1.6);
-      lamp.position.set(X[k] + 0.3, 4.6, 2.2);
-      scene.add(lamp);
-      lamps.push(lamp);
     }
 
-    const day = { bg: new THREE.Color(COLORS.hall), sun: new THREE.Color(0xfff6ea) };
-    const night = { bg: new THREE.Color(COLORS.dusk), sun: new THREE.Color(0x7f9cff) };
-    let was = -1;
-    function light(dusk, x, wide, away) {
-      if (dusk) {
-        scene.fog.near = lerp(13, away, dusk);
-        scene.fog.far = lerp(40, away * 2.4, dusk);
-      }
-      if (dusk !== was) {
-        was = dusk;
-        scene.background.lerpColors(day.bg, night.bg, dusk);
-        scene.fog.color.copy(scene.background);
-        if (!dusk) Object.assign(scene.fog, { near: 13, far: 40 });
-        scene.environmentIntensity = lerp(0.62, 0.1, dusk);
-        sun.color.lerpColors(day.sun, night.sun, dusk);
-        sun.intensity = lerp(2.5, 0.5, dusk);
-        sky.intensity = lerp(0.55, 0.08, dusk);
-        for (const l of lamps) l.intensity = 58 * dusk;
-        const e = wide ? 19 : 7;
-        Object.assign(sun.shadow.camera, { left: -e, right: e });
-        sun.shadow.camera.updateProjectionMatrix();
-      }
+    /** Keep the sun and its shadow over the station in view. */
+    function light(x) {
       const snapped = Math.round(x * 20) / 20;
       sun.target.position.set(snapped, 0.8, 0);
       sun.position.set(snapped - 4.5, 11, 7);
@@ -366,6 +398,43 @@ function start() {
     });
   }
 
+  // The aperture slider, with the picture it gives.
+  const [sharp, soft] = $$('#shot canvas');
+  const opening = $('#aperture');
+  function expose() {
+    const f = fStop(+opening.value / 100);
+    eye.open = +opening.value / 100;
+    const light = ((4 / f) ** 2) ** (1 / 2.2); // one stop is twice the light, shown on a gamma curve
+    $('#shot').style.setProperty('--light', light.toFixed(2));
+    $('#shot').style.setProperty('--blur', `${Math.max(0, 11 / f - 1.4).toFixed(2)}px`);
+    $('#stop').textContent = `f/${f < 9.95 ? f.toFixed(1) : f.toFixed(0)}`;
+    $('#stop-note').textContent = f < 2.4 ? 'Too bright, and the parts behind are blurred.' : f < 3.2 ? 'Bright. The parts behind are soft.' : f < 6.3 ? 'Good light, and the depth is sharp enough.' : f < 9.5 ? 'All sharp, but getting dark.' : 'All sharp, but too dark to measure.';
+  }
+  opening.addEventListener('input', expose);
+  eye.photograph(sharp, soft);
+  expose();
+  canvas.addEventListener('click', () => {
+    if (place !== 'top' && place !== 'contact') return;
+    play();
+    eye.snap();
+  });
+
+  // Labels that follow the parts.
+  const tags = PARTS.filter((p) => p.tag).map((p) => ({ part: p, el: $(`#parts [data-part="${p.name}"]`) }));
+  const spot = new THREE.Vector3();
+  function label3d(p) {
+    const o = p.place === 'eye' && p.scene === 'eye' ? smooth((p.apart - 0.93) / 0.07) * (p.dark > 0.98) : 0;
+    $('#parts').style.opacity = o;
+    $('#parts').style.visibility = o ? 'visible' : '';
+    if (!o) return;
+    const now = Math.min(tags.length - 1, Math.floor(p.step * tags.length));
+    tags.forEach(({ part, el }, i) => {
+      eye.anchor(part, spot).project(camera);
+      el.style.translate = `${(((spot.x + 1) / 2) * W).toFixed(1)}px ${(((1 - spot.y) / 2) * H).toFixed(1)}px`;
+      el.toggleAttribute('data-now', i === now);
+    });
+  }
+
   // Motion on and off --------------------------------------------------------------------
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let paused = calm.matches;
@@ -388,6 +457,17 @@ function start() {
 
   // Frame loop --------------------------------------------------------------------------
   let place = 'top';
+  let was = scrollY;
+  const marks = $$('#ruler a');
+  let marked = '';
+  /** Show on the ruler which part of the page is in view. */
+  function mark(covered) {
+    let now = place;
+    if (covered.top < H * 0.5 && covered.bottom > H * 0.5) now = $('#experience').getBoundingClientRect().top < H * 0.6 ? 'experience' : 'work';
+    if (now === marked) return;
+    marked = now;
+    for (const a of marks) a.toggleAttribute('data-here', a.hash === `#${now}`);
+  }
   let y = scrollY;
   let ratio = Math.min(devicePixelRatio || 1, small ? 1.6 : 2);
   const best = ratio;
@@ -414,33 +494,77 @@ function start() {
     document.body.dataset.place = place;
     flash.style.opacity = p.white;
 
-    // Keep the machine clear of the text: right of it on wide screens, above it on phones.
+    // Keep the picture clear of the text: right of it on wide screens, above it on phones.
     const aspect = W / H;
-    const wide = mobile ? 0 : 0.2 * p.shift;
-    const high = (mobile ? (0.5 - (p.free + 56 / H) / 2) * p.shift : 0) - 0.2 * (1 - p.shift);
-    const fit = mobile ? lerp(1.1, clamp(0.86 / aspect, 1, 1.75), p.shift) : clamp(1.72 / aspect, 0.92, 1.4);
-    camera.position.copy(p.p).sub(p.t).multiplyScalar(p.white > 0 && p.scene === 'scan' ? 1 : fit).add(p.t);
-    camera.lookAt(p.t);
+    const wide = mobile ? 0 : lerp(heroShift(), p.place === 'eye' || (p.place === 'top' && p.shift) ? 0.212 : 0.2, p.shift);
+    const high = mobile ? (p.place === 'top' || p.place === 'contact' ? LIFT : 0.5 - (p.free + 56 / H) / 2) : 0;
+    if (p.scene === 'eye') {
+      camera.position.set(0, 0, p.far);
+      camera.lookAt(0, 0, 0);
+    } else {
+      const fit = mobile ? clamp(0.86 / aspect, 1, 1.75) : clamp(1.72 / aspect, 0.92, 1.4);
+      camera.position.copy(p.p).sub(p.t).multiplyScalar(p.white > 0 && p.scene === 'scan' ? 1 : fit).add(p.t);
+      camera.lookAt(p.t);
+    }
     camera.setViewOffset(W, H, -wide * W, high * H, W, H);
+    iris(p.shut, W / 2 + wide * W, H / 2 - high * H);
 
     const covered = cover.getBoundingClientRect();
     document.body.classList.toggle('sheeted', covered.top <= 50 && covered.bottom > 60);
+    if (Math.abs(scrollY - was) > 6) {
+      document.body.classList.toggle('down', scrollY > was);
+      was = scrollY;
+    }
+    mark(covered);
+    if (p.scene !== 'eye') $('#parts').style.visibility = '';
     if (covered.top <= 0 && covered.bottom >= H) return;
     const step = paused ? 0 : dt;
-    if (p.scene === 'scan') {
+    if (p.scene === 'eye') {
+      eye.scene.background.lerpColors(daylight, night, p.dark);
+      eye.name.visible = p.dark < 1;
+      eye.name.material.opacity = 1 - p.dark;
+      eye.update(step, { yaw: p.yaw, pitch: p.pitch, apart: p.apart, dark: p.dark, aim, follow: p.place === 'eye' ? 0.25 : 1, tight: smooth(p.shut * 1.6) });
+      camera.updateMatrixWorld();
+      eye.body.updateMatrixWorld();
+      renderer.render(eye.scene, camera);
+      label3d(p);
+    } else if (p.scene === 'scan') {
       scan.update(step);
       renderer.render(scan.scene, camera);
     } else {
-      const all = p.dusk > 0;
       for (const k of Object.keys(X)) {
         const s = hall[k];
-        s.group.visible = all || Math.abs(X[k] - p.t.x) < 9;
+        s.group.visible = Math.abs(X[k] - p.t.x) < 9;
         if (s.group.visible) s.update(step);
       }
-      hall.light(p.dusk, p.t.x, all, camera.position.distanceTo(p.t));
+      hall.light(p.t.x);
       renderer.render(hall.scene, camera);
     }
   }
+  const daylight = new THREE.Color(COLORS.hall);
+  const night = new THREE.Color(0x0c1017);
+
+  // The inspection camera looks at the pointer.
+  let aim = null;
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'touch') aim = { x: (e.clientX / W) * 2 - 1, y: 1 - (e.clientY / H) * 2 };
+  });
+  document.documentElement.addEventListener('pointerleave', () => (aim = null));
+
+  /** Nine blades closing over the screen. */
+  const blind = $('#iris');
+  function iris(shut, x, y) {
+    blind.style.visibility = shut ? 'visible' : '';
+    if (!shut) return;
+    const r = Math.hypot(W, H) * 0.8 * (1 - shut);
+    const turn = shut * 1.5;
+    const points = Array.from({ length: 10 }, (_, i) => {
+      const a = turn - ((i % 9) / 9) * Math.PI * 2;
+      return `${(x + Math.cos(a) * r).toFixed(1)}px ${(y + Math.sin(a) * r).toFixed(1)}px`;
+    });
+    blind.style.clipPath = `polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${points.join(', ')}, 0 0)`;
+  }
+
   const cover = $('#work');
 
   function build() {
@@ -481,18 +605,24 @@ function start() {
     requestAnimationFrame(loop);
   }
 
-  resize();
-  frame(0.016);
-  document.body.classList.add('ready');
+  // The name is drawn with the page's own font, so wait for it.
+  const font = document.fonts?.load('800 100px "Archivo Variable"') ?? Promise.resolve();
+  Promise.race([font, new Promise((done) => setTimeout(done, 1500))]).then(() => {
+    eye.fontReady();
+    resize();
+    frame(0.016);
+    document.body.classList.add('ready');
+    requestAnimationFrame(loop);
+  });
   // Build the hall once the first picture is up, and warm up its shaders.
   const later = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 250));
   Promise.resolve(document.fonts?.ready).then(() =>
     later(() => {
       build();
+      renderer.compileAsync?.(scan.scene, camera);
       renderer.compileAsync?.(hall.scene, camera);
     }, { timeout: 1200 }),
   );
-  requestAnimationFrame(loop);
 
   if (params.has('test')) {
     // Hooks for the automated checks: advance time without waiting for it.
@@ -512,6 +642,8 @@ function start() {
       },
       camera,
       X,
+      eye,
+      aim: (x, y) => (aim = x == null ? null : { x, y }),
     };
   }
 }
