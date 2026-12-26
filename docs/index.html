@@ -43,6 +43,8 @@
   <a href="#hand"><span>Sign language</span></a>
   <a href="#work"><span>Projects</span></a>
   <a href="#experience"><span>Experience</span></a>
+  <a href="#more"><span>More projects</span></a>
+  <a href="#tools"><span>What I work with</span></a>
   <a href="#contact"><span>Contact</span></a>
 </nav>
 <button id="motion" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="pause" d="M8 5.5v13M16 5.5v13"/><path class="play" d="M8 5l11 7-11 7z"/></svg></button>
@@ -59,7 +61,7 @@
   <section id="top" class="stage" data-view="top">
     <div class="panel hero">
       <div class="me">
-        <div id="avatar"><img src="media/me.webp" width="480" height="480" alt="Low-poly portrait of Abhishek: curly black hair, a thin moustache and a checked shirt"></div>
+        <div id="avatar"><img src="media/me.webp" width="480" height="480" alt="Low-poly portrait of Abhishek: curly black hair and a checked shirt"></div>
         <div class="card">
           <p class="hello">Hi, I am Abhishek.</p>
           <p>Software engineer, AI and computer vision, at SensoVision Systems in Bengaluru.</p>
@@ -233,7 +235,7 @@
     </div>
   </section>
 
-  <div id="work">
+  <div id="work" class="cover">
     <section class="built" aria-labelledby="built">
       <div class="open">
         <h2 id="built">The real software</h2>
@@ -334,85 +336,130 @@
       </ul>
     </section>
 
-    <div class="paper">
-    <section class="sheet" id="experience" aria-labelledby="exp">
-      <h2 id="exp">Experience</h2>
-      <ol class="jobs">
-        <li>
-          <p class="when">Nov 2025 to now</p>
-          <div>
-            <h3>Software Engineer, AI and Computer Vision</h3>
-            <p class="where">SensoVision Systems, Bengaluru</p>
-            <p>I develop QualViz in C++ and Qt: classical image processing together with deep-learning detection, classification and segmentation on the GPU. I also work on 3D scanning, on reading sensors through STM32 boards, and on the communication with PLCs and robots.</p>
-            <p>Debugging is a regular part of the job. When a machine misbehaves, I reproduce the fault on the machine or a simulator, trace it through the logs to the camera, network, PLC, firmware or code, and fix the cause.</p>
-          </div>
-        </li>
-        <li>
-          <p class="when">Sep to Nov 2025</p>
-          <div>
-            <h3>Deep Learning and Embedded Systems Intern</h3>
-            <p class="where">SensoVision Systems, Bengaluru</p>
-            <p>Measurement and surface inspection in OpenCV, defect models on the Jetson Nano, and encoder firmware that triggers the cameras.</p>
-          </div>
-        </li>
-        <li>
-          <p class="when">May 2023</p>
-          <div>
-            <h3>Artificial Intelligence Intern</h3>
-            <p class="where">Torc Infotech, Kochi</p>
-            <p>Built and evaluated machine-learning models in Python.</p>
-          </div>
-        </li>
-        <li>
-          <p class="when">2021 to 2025</p>
-          <div>
-            <h3>B.Tech, Artificial Intelligence and Machine Learning</h3>
-            <p class="where">Mahaguru Institute of Technology, APJ Abdul Kalam Technological University</p>
-            <p>CGPA 8.39.</p>
-          </div>
-        </li>
-      </ol>
-    </section>
+  </div>
 
-    <section class="sheet" aria-labelledby="more">
-      <h2 id="more">More projects</h2>
+  <section id="experience" class="stage years" data-view="experience" aria-labelledby="exp">
+    <div class="panel">
+      <div class="say">
+        <h2 id="exp">Experience</h2>
+        <p class="note">Each block is as tall as the time it took. The blue one grows by a plate every month.</p>
+        <ol class="jobs">
+          <li data-on>
+            <p class="when">Nov 2025 to now</p>
+            <h3>Software Engineer, AI and Computer Vision</h3>
+            <div class="more"><div>
+              <p class="where">SensoVision Systems, Bengaluru</p>
+              <p>I develop QualViz in C++ and Qt: image processing and deep-learning models on the GPU, 3D scanning, sensors read through STM32 boards, and the link to PLCs and robots.</p>
+              <p>Debugging is part of the job. When a machine misbehaves, I reproduce the fault, trace it through the logs, and fix the cause.</p>
+            </div></div>
+          </li>
+          <li>
+            <p class="when">Sep to Nov 2025</p>
+            <h3>Deep Learning and Embedded Systems Intern</h3>
+            <div class="more"><div>
+              <p class="where">SensoVision Systems, Bengaluru</p>
+              <p>Measurement and surface inspection in OpenCV, defect models on the Jetson Nano, and encoder firmware that triggers the cameras.</p>
+            </div></div>
+          </li>
+          <li>
+            <p class="when">May 2023</p>
+            <h3>Artificial Intelligence Intern</h3>
+            <div class="more"><div>
+              <p class="where">Torc Infotech, Kochi</p>
+              <p>Fifteen days in the middle of college. I built and evaluated machine-learning models in Python.</p>
+            </div></div>
+          </li>
+          <li>
+            <p class="when">2021 to 2025</p>
+            <h3>B.Tech, Artificial Intelligence and Machine Learning</h3>
+            <div class="more"><div>
+              <p class="where">Mahaguru Institute of Technology, APJ Abdul Kalam Technological University</p>
+              <p>CGPA 8.39. I presented a research paper on SIGN-BRIDGE, a program that turns sign language into text.</p>
+            </div></div>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <div class="cover paper">
+    <section class="sheet" id="more" aria-labelledby="more-h">
+      <h2 id="more-h">More projects</h2>
+      <p>Five more things I built, as small working drawings. Press the buttons and play with them.</p>
       <ul class="cards">
-        <li>
-          <h3>Sorting grain with line-scan cameras</h3>
-          <p>The software finds each grain in a continuous picture, picks the air nozzle in its path and fires at the right moment. I wrote the application, the PLC logic and the STM32 firmware for the ejection. <a href="#sort">See the 3D model run</a></p>
+        <li data-demo="laser">
+          <div class="screen" role="img" aria-label="A laser line moves over a metal part and builds its height map"></div>
+          <div class="words">
+            <h3>Laser 3D camera on Linux</h3>
+            <p>The maker's software ran only on Windows. I read the camera from Linux over GigE Vision, worked out its data format, and built a C++ and Qt program with a live profile, step measurement and a 3D view.</p>
+          </div>
         </li>
-        <li>
-          <h3>Updates for machines in the field</h3>
-          <p>A Django server and a GitLab CI/CD pipeline. A new release is built and packaged automatically, sent only to the chosen machines, checked before it is installed, and rolled back if the new version crashes.</p>
+        <li data-demo="faults">
+          <div class="screen" role="img" aria-label="Trigger, picture and answer of every part on a timeline, with the faulty ones marked"></div>
+          <div class="words">
+            <h3>A machine that fails on purpose</h3>
+            <p>A simulator that plays the PLC, the encoder and the cameras, and can create faults. A log analyser then follows every part and shows where one was lost, so bugs are found before they reach a real machine.</p>
+          </div>
         </li>
-        <li>
-          <h3>Sensors beside the camera</h3>
-          <p>An eddy current sensor for material checks and a depth sensor for height, read by an STM32 and combined with the camera result before the machine sorts the part.</p>
+        <li data-demo="update">
+          <div class="screen" role="img" aria-label="A server sends a new version to the chosen machines; one that crashes goes back to the old version"></div>
+          <div class="words">
+            <h3>Updates for machines in the field</h3>
+            <p>A Django server and a GitLab CI/CD pipeline. A new release is built and packaged automatically, sent only to the chosen machines, checked before it is installed, and rolled back if it crashes.</p>
+          </div>
         </li>
-        <li>
-          <h3>A machine that fails on purpose</h3>
-          <p>A simulator that plays the PLC, the encoder and the cameras, and can create faults: double triggers, missing pictures, a slow link. A log analyser then follows every part and shows where one was lost, so bugs are found before they reach a real machine.</p>
+        <li data-demo="sensors">
+          <div class="screen" role="img" aria-label="Parts pass an eddy current probe and a depth sensor; wrong ones are blown off the belt"></div>
+          <div class="words">
+            <h3>Sensors beside the camera</h3>
+            <p>An eddy current tester checks the material, and a depth sensor on an STM32 measures the height. The software combines both with the camera result before the machine sorts the part.</p>
+          </div>
         </li>
-        <li>
-          <h3>Robot arm that follows your hand</h3>
-          <p>MediaPipe finds the hand in the webcam picture, and an Arduino turns its position into smooth servo movement.</p>
-          <p><a href="https://github.com/abhi107d/cv_hand_robot">See the code</a></p>
+        <li data-demo="arm">
+          <div class="screen" role="img" aria-label="A small servo arm follows a drawn hand and picks up a cube"></div>
+          <div class="words">
+            <h3>Robot arm that follows your hand</h3>
+            <p>MediaPipe finds 21 points on the hand in the webcam picture, and an Arduino turns them into smooth servo movement. A college project.</p>
+            <p><a href="https://github.com/abhi107d/cv_hand_robot">See the code</a></p>
+          </div>
         </li>
       </ul>
     </section>
 
-    <section class="sheet" aria-labelledby="tools">
-      <h2 id="tools">What I work with</h2>
-      <dl class="kit">
-        <div><dt>Vision</dt><dd>OpenCV, camera calibration, measurement, OCR, 3D scanning, Basler Pylon, Aravis and GenICam cameras</dd></div>
-        <div><dt>Models</dt><dd>PyTorch, TensorFlow, ONNX Runtime, CUDA, detection, classification, segmentation, anomaly detection</dd></div>
-        <div><dt>Software</dt><dd>C++17, Python, C, SQL, TypeScript, Qt 5 and 6, PySide6, Django, multithreading, CMake, Git, GitLab CI/CD, Docker, Linux</dd></div>
-        <div><dt>Hardware</dt><dd>STM32, ESP32, Arduino, Raspberry Pi, Jetson Nano, I2C, UART, GPIO, encoders, camera triggering</dd></div>
-        <div><dt>Testing</dt><dd>Debugging and bug fixing, log analysis, root cause analysis, gdb, simulators, automated tests in Python</dd></div>
-        <div><dt>Machines</dt><dd>Modbus RTU, ASCII and TCP, SLMP, EtherNet/IP, RS-485, RS-232, PLCs, SCARA, Cartesian and 6-axis robots</dd></div>
-      </dl>
+    <section class="sheet" id="tools" aria-labelledby="tools-h">
+      <h2 id="tools-h">What I work with</h2>
+      <p>Choose a project to see the tools behind it. Press a tool to see what I use it for.</p>
+      <div class="bench">
+        <p class="told"></p>
+        <div class="map">
+          <div class="node" data-node="hardware">
+            <h3>Hardware</h3>
+            <ul><li>STM32</li><li>Arduino</li><li>ESP32</li><li>Raspberry Pi</li><li>NVIDIA Jetson</li><li>Encoders</li><li>Sensors</li><li>Camera triggers</li><li>I2C, UART, GPIO</li></ul>
+          </div>
+          <div class="node" data-node="vision">
+            <h3>Vision</h3>
+            <ul><li>Basler Pylon</li><li>Aravis, GenICam</li><li>Line-scan cameras</li><li>OpenCV</li><li>Calibration</li><li>Measurement</li><li>Text and codes</li><li>3D scanning</li></ul>
+          </div>
+          <div class="node" data-node="models">
+            <h3>Models</h3>
+            <ul><li>PyTorch</li><li>TensorFlow</li><li>ONNX Runtime</li><li>CUDA</li><li>Detection</li><li>Classification</li><li>Segmentation</li><li>Anomaly detection</li></ul>
+          </div>
+          <div class="node" data-node="software">
+            <h3>Software</h3>
+            <ul><li>C++17</li><li>C</li><li>Python</li><li>TypeScript</li><li>SQL</li><li>Multithreading</li><li>Linux</li></ul>
+            <ul><li>Qt 5 and 6</li><li>PySide6, PyQt6</li><li>Django</li><li>CMake, qmake</li><li>Git</li><li>GitLab CI/CD</li><li>Docker</li></ul>
+          </div>
+          <div class="node" data-node="machines">
+            <h3>Machines</h3>
+            <ul><li>Modbus RTU, ASCII, TCP</li><li>SLMP</li><li>EtherNet/IP</li><li>RS-232, RS-485</li><li>PLCs</li><li>Robots</li></ul>
+          </div>
+          <div class="node" data-node="testing">
+            <h3>Testing</h3>
+            <ul><li>Debugging</li><li>Log analysis</li><li>Root cause analysis</li><li>gdb</li><li>Simulators</li><li>Automated tests</li></ul>
+          </div>
+        </div>
+      </div>
     </section>
-    </div>
   </div>
 
   <section id="contact" class="stage last" data-view="contact">

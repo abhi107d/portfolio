@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as DATA from './me.data.js';
-import { Spring, TAU, clamp, lerp, smooth } from './kit.js';
+import { Spring, TAU, lerp, smooth } from './kit.js';
 
 /**
  * Hair has one colour per facet. Skin (`soft` 0..1) has its colour and its true normal at every point:
@@ -134,6 +134,18 @@ function eyes() {
   });
 }
 
+/**
+ * Which way the portrait has to look to meet a point of the screen: x to the right, y up, each -1 to 1.
+ * `box` is where the portrait stands on the screen; its eyes lie a little above the middle.
+ */
+export function towards(box, px, py) {
+  const reach = box.width * 1.5; // how far in front of him the screen lies
+  const x = (px - box.left - box.width / 2) / reach;
+  const y = (box.top + box.height * 0.45 - py) / reach;
+  const far = Math.hypot(1, x, y);
+  return { x: x / far, y: y / far };
+}
+
 /** The low-poly portrait on the start page. It blinks and looks at the pointer. */
 export function createMe(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
@@ -182,7 +194,7 @@ export function createMe(canvas) {
     camera,
     renderer,
     compile: () => renderer.compileAsync(scene, camera),
-    /** `at`: where to look, in half screens to the right of and above the portrait. */
+    /** `at`: where to look, from `towards`. Without it he looks around on his own. */
     update(dt, at, width, ratio) {
       if (size !== width * ratio) {
         size = width * ratio;
@@ -191,10 +203,10 @@ export function createMe(canvas) {
       }
       clock += dt;
       const { x, y } = at || { x: Math.sin(clock * 0.41) * 0.2 - 0.12, y: Math.sin(clock * 0.29) * 0.08 };
-      gaze[0].step(dt, clamp(x, -1, 1));
-      gaze[1].step(dt, clamp(y, -1, 1));
-      yaw.step(dt, clamp(x, -1, 1) * 0.5);
-      pitch.step(dt, clamp(y, -1, 1) * 0.24);
+      gaze[0].step(dt, x);
+      gaze[1].step(dt, y);
+      yaw.step(dt, x * 0.56);
+      pitch.step(dt, y * 0.27);
       euler.set(-pitch.value + Math.sin(clock * 1.3) * 0.006, yaw.value, yaw.value * -0.07 + Math.sin(clock * 0.7) * 0.012);
       rotation.makeRotationFromEuler(euler);
       head.matrix.makeTranslation(NECK).multiply(rotation).multiply(back.makeTranslation(-NECK.x, -NECK.y, -NECK.z));

@@ -26,8 +26,9 @@ const script = `(async () => {
   for (let y = 0; y <= end; y += ${step}) {
     site.run(0.02, y);
     const p = site.pose;
-    const covered = document.querySelector('#work').getBoundingClientRect();
-    const hidden = Math.max(p.veil, p.shut) > 0.985 || (covered.top <= 0 && covered.bottom >= innerHeight);
+    // Plain parts of the page lie on top of the 3D view, so a change behind them cannot be seen.
+    const covered = [...document.querySelectorAll('.cover')].some((el) => { const r = el.getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; });
+    const hidden = Math.max(p.veil, p.shut) > 0.985 || covered;
     const at = p.scene === 'eye' ? null : before?.scene === p.scene ? before.at : p.t.toArray();
     const now = see(p.scene, at);
     let move = 0;
