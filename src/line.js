@@ -1,9 +1,10 @@
 // Inspection line: parts ride a belt over a backlight, a second camera photographs
 // each one, vision.js measures that picture, and an air cylinder ejects the rejects.
 import * as THREE from 'three';
-import { COLORS, Fall, Model, S, Spring, TAU, canvasTexture, machinedFlange, mesh, rod, seeded, surf, tone, turned } from './kit.js';
+import { COLORS, Model, S, Spring, TAU, canvasTexture, clamp, machinedFlange, mesh, rbox, rod, seeded, smooth, surf, tone, turned } from './kit.js';
 import { airCylinder, bar, controlBox, crate, foot, gearMotor, gusset, panelScreen, photoEye, stackLight, visionCamera } from './things.js';
 import { measurePart, judge } from './vision.js';
+import { createPile } from './pile.js';
 
 export const SPEC = { diameter: 48, tolerance: 0.8, holes: 7, maxDip: 0.07 };
 const RADIUS = 0.34;
@@ -15,7 +16,10 @@ const GAP = 1.62;
 const BELT = 1.02;
 const EJECT_X = 1.72;
 const HOME = -0.62; // pusher at rest
+const STROKE = 0.7;
 const REACH = 0.05; // front of its rubber pad
+const BIN = { x: EJECT_X + 0.36, z: 1.14, wide: 0.6, deep: 0.5, rim: 0.54 }; // reject crate, measured inside
+const DOOR = 4.25; // the good ones leave through a curtain
 
 export const DEFECTS = {
   hole: { label: 'Missing hole', geometry: { bolts: 5 } },
@@ -146,11 +150,39 @@ function conveyor() {
   return m;
 }
 
+const CURTAIN = { y: BELT + 0.35, long: 0.34, strips: 13, step: 0.094 };
+/** Cabinet over the end of the belt, where the good parts leave for packing. */
+function exit() {
+  const m = new Model();
+  const shell = surf(0xcfd3d2, 0, 0.42, 0.45);
+  const [x0, x1] = [DOOR, DOOR + 1.45];
+  const [mid, long] = [(x0 + x1) / 2, x1 - x0];
+  const [low, open, top] = [BELT - 0.17, CURTAIN.y + 0.012, 1.74];
+  for (const k of [-1, 1]) m.box(shell, long, top - 0.12, 0.05, mid, (top + 0.12) / 2, k * 0.755, 0.012);
+  m.box(shell, long, 0.05, 1.56, mid, top, 0, 0.012).box(shell, 0.05, top - 0.12, 1.5, x1 - 0.025, (top + 0.12) / 2, 0, 0.01);
+  m.box(shell, 0.05, top - open, 1.5, x0 + 0.025, (top + open) / 2, 0, 0.008).box(shell, 0.05, low - 0.12, 1.5, x0 + 0.025, (low + 0.12) / 2, 0, 0.008);
+  for (const k of [-1, 1]) m.box(shell, 0.05, open - low + 0.02, 0.1, x0 + 0.025, (open + low) / 2, k * 0.705, 0.004);
+  m.box(S.charcoal, long - 0.06, 0.1, 1.46, mid, 0.07, 0, 0.01);
+  // Dark inside
+  m.box(S.hole, 0.02, 1.4, 1.46, x0 + 0.86, 1.0, 0, 0.001).box(S.hole, 0.8, 0.02, 1.46, x0 + 0.46, 1.6, 0, 0.001);
+  for (const k of [-1, 1]) m.box(S.hole, 0.8, 1.4, 0.01, x0 + 0.46, 1.0, k * 0.725, 0.001);
+  // Frame around the opening, a door with hinges and handle, a colour band, slots for air
+  m.box(S.charcoal, 0.03, 0.05, 1.4, x0 - 0.008, open + 0.012, 0, 0.006);
+  for (const k of [-1, 1]) m.box(S.charcoal, 0.03, open - low + 0.04, 0.05, x0 - 0.008, (open + low) / 2, k * 0.665, 0.006);
+  m.box(shell, long - 0.2, 1.3, 0.02, mid, 0.86, 0.786, 0.01);
+  for (const y of [0.42, 1.3]) m.box(S.steel, 0.03, 0.12, 0.03, x1 - 0.085, y, 0.79, 0.006);
+  m.box(S.charcoal, 0.04, 0.2, 0.035, x0 + 0.2, 0.92, 0.81, 0.01);
+  m.box(surf(0x2450e0, 0, 0.36, 0.3), long + 0.004, 0.1, 1.566, mid, 1.62, 0, 0.012);
+  for (let i = 0; i < 7; i++) m.box(S.black, 0.42, 0.014, 0.006, x1 - 0.45, 0.32 + i * 0.03, 0.797, 0.002);
+  m.glow(rod(0.022, 0.012, 20), 0x39ff9f, 1.6, x0 + 0.2, 1.4, 0.8, Math.PI / 2);
+  return m;
+}
+
 export function createLine({ renderer }) {
   const group = new THREE.Group();
   const shapes = { good: machinedFlange() };
   for (const [k, d] of Object.entries(DEFECTS)) shapes[k] = machinedFlange(d.geometry);
-  group.add(conveyor().mesh());
+  group.add(conveyor().mesh(), exit().mesh());
 
   const random = seeded(12);
   const weave = canvasTexture(1024, 512, (c, w, h) => {
@@ -220,13 +252,11 @@ export function createLine({ renderer }) {
   for (const x of [-0.16, 0.16]) head.screw(x, 0.045, -0.008, '-z', 0.012).screw(x, -0.045, -0.008, '-z', 0.012);
   const ram = head.mesh();
   ram.position.set(EJECT_X, BELT + 0.13, HOME);
-  const reject = crate(COLORS.ng, 1.15, 0.98, 0.5);
-  reject.position.set(EJECT_X + 0.12, 0, 1.28);
-  const good = crate(0x2450e0, 1.0, 1.1, 0.62);
-  good.position.set(5.3, 0, 0);
+  const reject = crate(COLORS.ng, (BIN.wide + 0.053) * 2, (BIN.deep + 0.053) * 2, BIN.rim);
+  reject.position.set(BIN.x, 0, BIN.z);
   const stack = stackLight([0x18c777, 0xffb020, 0xff3a22]);
   stack.group.position.set(-0.42, 2.99, -0.8);
-  group.add(ram, reject, good, stack.group);
+  group.add(ram, reject, stack.group);
 
   // The inspection camera has its own scene: one black part on white light.
   const shot = new THREE.Scene();
@@ -306,7 +336,7 @@ export function createLine({ renderer }) {
   const ringGeometry = new THREE.RingGeometry(0.405, 0.43, 72).rotateX(-Math.PI / 2);
   const glow = (color) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.5), transparent: true });
   function take() {
-    const it = free.pop() ?? { mesh: mesh(shapes.good), ring: new THREE.Mesh(ringGeometry, glow(COLORS.ok)), fall: new Fall(), shown: 0 };
+    const it = free.pop() ?? { mesh: mesh(shapes.good), ring: new THREE.Mesh(ringGeometry, glow(COLORS.ok)), shown: 0 };
     if (!it.mesh.parent) group.add(it.mesh, it.ring);
     it.mesh.visible = true;
     it.ring.visible = false;
@@ -317,26 +347,35 @@ export function createLine({ renderer }) {
     free.push(it);
   };
 
-  /** Parts lying in a crate. A new one goes on top; the lowest one leaves unseen. */
-  const heap = (x, z, wide, deep, most) => {
-    const lying = [];
-    return {
-      lying,
-      place(it) {
-        if (lying.length === most) release(lying.shift());
-        lying.push(it);
-        lying.forEach((o, i) => (o.fall.to.y = 0.05 + i * 0.112));
-        it.fall.to.x = x + (Math.random() - 0.5) * wide;
-        it.fall.to.z = z + (Math.random() - 0.5) * deep;
-        it.fall.turn.setFromEuler(new THREE.Euler((Math.random() - 0.5) * 0.3, Math.random() * TAU, (Math.random() - 0.5) * 0.3));
-        it.fall.hit = false;
-        it.state = 'fall';
-        it.ring.visible = false;
-      },
-    };
-  };
-  const bad = heap(EJECT_X + 0.12, 1.28, 0.36, 0.2, 5);
-  const done = heap(5.3, 0, 0.2, 0.3, 6);
+  const bad = createPile({ at: [BIN.x, 0, BIN.z], wide: BIN.wide, deep: BIN.deep, rim: BIN.rim, edge: { z: 0.625 - BIN.z, y: BELT - 0.01 }, most: 4, onLeave: release });
+
+  // Rubber strips in front of the exit: a part lifts those it passes under, then they swing back.
+  const strips = new THREE.InstancedMesh(rbox(0.012, CURTAIN.long, CURTAIN.step - 0.008, 0.004, 1).translate(0, -CURTAIN.long / 2, 0), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.55 }), CURTAIN.strips);
+  strips.receiveShadow = true;
+  strips.frustumCulled = false;
+  group.add(strips);
+  const swing = Array.from({ length: CURTAIN.strips }, (_, i) => ({ z: (i - (CURTAIN.strips - 1) / 2) * CURTAIN.step, angle: new Spring(0, 11) }));
+  const pose = new THREE.Object3D();
+  function curtain(dt) {
+    swing.forEach(({ z, angle }, i) => {
+      let lift = 0;
+      for (const { mesh: { position: p } } of items) {
+        const half = Math.sqrt(Math.max(0, RADIUS ** 2 - (z - p.z) ** 2));
+        const front = p.x + half - DOOR;
+        if (!half || front < 0) continue;
+        const hub = Math.hypot(p.x - DOOR - 0.12, z - p.z) < RADIUS * 0.5;
+        const most = Math.acos(clamp((CURTAIN.y - BELT - (hub ? 0.18 : 0.1)) / CURTAIN.long));
+        if (front - 2 * half < Math.sin(most) * CURTAIN.long) lift = Math.max(lift, Math.min(most, Math.asin(clamp(front / CURTAIN.long))));
+      }
+      angle.rate = lift > angle.value ? 30 : 9;
+      angle.step(dt, lift);
+      pose.position.set(DOOR - 0.02 + (i % 2) * 0.012, CURTAIN.y, z);
+      pose.rotation.z = angle.value;
+      pose.updateMatrix();
+      strips.setMatrixAt(i, pose.matrix);
+    });
+    strips.instanceMatrix.needsUpdate = true;
+  }
 
   const queue = [];
   const count = { ok: 0, ng: 0 };
@@ -363,16 +402,12 @@ export function createLine({ renderer }) {
   }
   for (let i = 0; i < 5; i++) spawn(-4.1 + (5 - i) * GAP - 0.5);
   items.forEach((it) => { if (it.mesh.position.x > 0) it.seen = true; });
-  for (const [pile, n] of [[bad, 2], [done, 5]]) {
-    for (let i = 0; i < n; i++) {
-      const it = take();
-      it.mesh.geometry = shapes[pile === bad ? ['chip', 'hole'][i] : 'good'];
-      pile.place(it);
-      it.state = 'rest';
-      it.mesh.position.copy(it.fall.to);
-      it.mesh.quaternion.copy(it.fall.turn);
-    }
-  }
+  curtain(0);
+  bad.fill(['chip', 'hole'].map((kind) => {
+    const it = take();
+    it.mesh.geometry = shapes[kind];
+    return it;
+  }), RADIUS);
 
   function update(dt) {
     sinceSpawn += dt * SPEED;
@@ -386,64 +421,60 @@ export function createLine({ renderer }) {
 
     // Air drives the pusher out at once; it comes back slowly.
     hold = Math.max(0, hold - dt);
-    stroke.rate = hold ? 21 : 7;
+    stroke.rate = hold ? 10.5 : 6;
     stroke.step(dt, hold ? 1 : 0);
-    ram.position.z = HOME + 0.7 * stroke.value;
+    ram.position.z = HOME + STROKE * stroke.value;
     const face = ram.position.z + REACH;
 
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i];
       const p = it.mesh.position;
-      if (it.state === 'belt') {
-        const before = p.x;
-        p.x += dt * SPEED;
-        if (!it.seen && before < 0 && p.x >= 0) {
-          it.seen = true;
-          const result = photograph(it);
-          it.ok = lastOk = result.verdict.ok;
-          count[it.ok ? 'ok' : 'ng']++;
-          it.ring.material.color.set(it.ok ? COLORS.ok : COLORS.ng).multiplyScalar(1.5);
-          it.ring.visible = true;
-          flash = 1;
-          draw(result);
-          listeners.forEach((fn) => fn({ ...result, count }));
+      const before = p.x;
+      p.x += dt * SPEED;
+      if (!it.seen && before < 0 && p.x >= 0) {
+        it.seen = true;
+        const result = photograph(it);
+        it.ok = lastOk = result.verdict.ok;
+        count[it.ok ? 'ok' : 'ng']++;
+        it.ring.material.color.set(it.ok ? COLORS.ok : COLORS.ng).multiplyScalar(1.5);
+        it.ring.visible = true;
+        flash = 1;
+        draw(result);
+        listeners.forEach((fn) => fn({ ...result, count }));
+      }
+      if (!it.ok && !it.fired && p.x > EJECT_X - 0.1) {
+        it.fired = true;
+        hold = 0.34;
+      }
+      if (it.fired) {
+        if (face > p.z - RADIUS) {
+          p.z = face + RADIUS;
+          it.slide = Math.max(it.slide, stroke.speed * STROKE);
+        } else {
+          p.z += it.slide * dt;
+          it.slide = Math.max(0, it.slide - 2.4 * dt);
         }
-        if (!it.ok && !it.fired && p.x > EJECT_X - 0.1) {
-          it.fired = true;
-          hold = 0.24;
+        // Close to the edge of the belt gravity takes over.
+        if (p.z > 0.5) {
+          it.ring.visible = false;
+          items.splice(i, 1);
+          bad.take(it, RADIUS, new THREE.Vector3(SPEED * 0.7, 0, Math.max(1.9, it.slide)));
         }
-        if (it.fired) {
-          if (face > p.z - RADIUS) {
-            p.z = face + RADIUS;
-            it.slide = Math.max(it.slide, stroke.speed * 0.7);
-          } else {
-            p.z += it.slide * dt;
-            it.slide = Math.max(0, it.slide - 2.4 * dt);
-          }
-          // Past the edge of the belt it tips over the rail.
-          if (p.z > 0.6) {
-            const slide = Math.max(1.15, it.slide);
-            bad.place(it);
-            it.fall.v.set(SPEED * 0.4, 0, slide);
-            it.fall.spin.set(3.2 + Math.random() * 1.4, 0, (Math.random() - 0.5) * 1.6);
-          }
-        }
-        if (p.x > 4.68) {
-          done.place(it);
-          it.fall.v.set(SPEED, 0, 0);
-          it.fall.spin.set((Math.random() - 0.5) * 0.8, 0, -2.7);
-        }
-      } else if (it.fall.step(it.mesh, dt)) it.state = 'rest';
-      if (it.state === 'rest') items.splice(i, 1);
+      }
+      if (p.x > DOOR + 0.5) {
+        items.splice(i, 1);
+        release(it);
+      }
       if (it.ring.visible) {
         it.shown = Math.min(1, it.shown + dt * 3.4);
         const k = 1 - (1 - it.shown) ** 3;
         it.ring.position.set(p.x, BELT + 0.006, p.z);
         it.ring.scale.setScalar(1.3 - 0.3 * k);
-        it.ring.material.opacity = k;
+        it.ring.material.opacity = k * (1 - smooth((p.z - 0.12) / 0.3));
       }
     }
-    for (const pile of [bad, done]) for (const it of pile.lying) if (it.state === 'rest') it.mesh.position.y += (it.fall.to.y - it.mesh.position.y) * (1 - Math.exp(-14 * dt));
+    bad.update(dt);
+    curtain(dt);
     stack.set(0, lastOk ? 3 : 0.04);
     stack.set(1, 0.04);
     stack.set(2, lastOk ? 0.04 : 4);
@@ -467,5 +498,8 @@ export function createLine({ renderer }) {
       return null;
     },
     onResult: (fn) => listeners.push(fn),
+    /** Parts in the reject crate, for the checks. */
+    rejected: bad.bodies,
+    items,
   };
 }

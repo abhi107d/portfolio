@@ -45,7 +45,7 @@
   <a href="#experience"><span>Experience</span></a>
   <a href="#contact"><span>Contact</span></a>
 </nav>
-<button id="motion" type="button" hidden>Pause motion</button>
+<button id="motion" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="pause" d="M8 5.5v13M16 5.5v13"/><path class="play" d="M8 5l11 7-11 7z"/></svg></button>
 
 <ol id="parts" aria-label="Parts of the camera">
   <li data-part="lens"><b>Lens</b><span>Calibrated, so pixels become millimetres</span></li>
@@ -58,146 +58,178 @@
 <main>
   <section id="top" class="stage" data-view="top">
     <div class="panel hero">
+      <div class="me">
+        <div id="avatar"><img src="media/me.webp" width="480" height="480" alt="Low-poly portrait of Abhishek: curly black hair, a thin moustache and a checked shirt"></div>
+        <div class="card">
+          <p class="hello">Hi, I am Abhishek.</p>
+          <p>Software engineer, AI and computer vision, at SensoVision Systems in Bengaluru.</p>
+          <p class="stack">C++, Qt, Python, OpenCV, CUDA, STM32, PLCs</p>
+        </div>
+      </div>
       <div class="intro">
         <h1>I teach machines to see.</h1>
-        <p class="lead">I am Abhishek C, a computer vision engineer. I build the software that finds a part, measures it and decides whether it passes.</p>
+        <p class="lead">I build the software that finds a part, measures it and decides whether it passes.</p>
         <p class="links">
           <a class="button" href="#work">See my projects</a>
           <a href="https://github.com/abhi107d">GitHub</a>
           <a href="https://www.linkedin.com/in/abhi107d">LinkedIn</a>
         </p>
       </div>
-      <dl class="facts">
-        <div><dt>Now</dt><dd>Software Engineer, AI and Computer Vision at SensoVision Systems, Bengaluru</dd></div>
-        <div><dt>Works with</dt><dd>C++, Qt, Python, OpenCV, CUDA, STM32, PLCs</dd></div>
-      </dl>
     </div>
   </section>
 
   <section id="eye" class="stage long" data-view="eye">
     <div class="panel">
-      <h2>What it takes to see a part</h2>
-      <p>Software can only judge what the camera shows it. So I work on the whole chain: the light, the calibration, the trigger, the electronics and the code that decides. In VizBot, the smart camera opened here, all of it sits in one housing.</p>
-      <label class="slide"><span>Aperture <output id="stop" for="aperture">f/4.0</output></span><input type="range" id="aperture" min="0" max="100" value="57" aria-describedby="stop-note"></label>
-      <div class="live wide">
-        <div class="view" id="shot" role="img" aria-label="The picture on the sensor"><canvas></canvas><canvas></canvas></div>
-        <p class="note" id="stop-note" aria-live="polite"></p>
+      <div class="say">
+        <h2>What it takes to see a part</h2>
+        <p>Software can only judge what the camera shows it. So I work on the whole chain: the light, the calibration, the trigger, the electronics and the code that decides. In VizBot, the smart camera opened here, all of it sits in one housing.</p>
       </div>
-      <p class="note">Move the slider. The blades in the lens close, and the picture on the sensor changes with them.</p>
+      <div class="show">
+        <label class="slide"><span>Aperture <output id="stop" for="aperture">f/4.0</output></span><input type="range" id="aperture" min="0" max="100" value="57" aria-describedby="stop-note"></label>
+        <div class="live wide">
+          <div class="view" id="shot" role="img" aria-label="The picture on the sensor"><canvas></canvas><canvas></canvas></div>
+          <p class="note" id="stop-note" aria-live="polite"></p>
+        </div>
+        <p class="note">Move the slider. The blades in the lens close, and the picture on the sensor changes with them.</p>
+      </div>
     </div>
   </section>
 
   <section id="scan" class="stage" data-view="scan">
     <div class="panel">
-      <h2>3D scanning with structured light</h2>
-      <p>A projector throws stripes on the part and a camera watches how they bend. The shift gives the height at every point. At SensoVision Systems I develop scanning software for rigs with up to four projectors or two cameras.</p>
-      <p>It covers calibration, phase shifting, point clouds, STL export, and joining several scans into one model.</p>
-      <p class="tools">Python, OpenCV, NumPy, PySide6</p>
-      <div class="live wide real">
-        <div class="view"><video src="media/scan-esp32.mp4" poster="media/scan-esp32.jpg" width="640" height="428" muted loop playsinline controls preload="none" disablepictureinpicture controlslist="nodownload noremoteplayback" aria-label="Point cloud of an ESP32 board turning"></video></div>
-        <p class="note">A real scan of an ESP32 board from the rig. <a href="#work">See more recordings</a></p>
+      <div class="say">
+        <h2>3D scanning with structured light</h2>
+        <p>A projector throws stripes on the part and a camera watches how they bend. The shift gives the height at every point. At SensoVision Systems I develop scanning software for rigs with up to four projectors or two cameras.</p>
+        <p>It covers calibration, phase shifting, point clouds, STL export, and joining several scans into one model.</p>
       </div>
-      <p class="note">In the scene, the coloured points are only what the simulated camera can see. The areas hidden behind the blades stay empty, as they do on a real scan.</p>
+      <div class="show">
+        <p class="tools">Python, OpenCV, NumPy, PySide6</p>
+        <div class="live wide real">
+          <div class="view"><video src="media/scan-esp32.mp4" poster="media/scan-esp32.jpg" width="640" height="428" muted loop playsinline controls preload="none" disablepictureinpicture controlslist="nodownload noremoteplayback" aria-label="Point cloud of an ESP32 board turning"></video></div>
+          <p class="note">A real scan of an ESP32 board from the rig. <a href="#work">See more recordings</a></p>
+        </div>
+        <p class="note">In the scene, the coloured points are only what the simulated camera can see. The areas hidden behind the blades stay empty, as they do on a real scan.</p>
+      </div>
     </div>
   </section>
 
   <section id="line" class="stage" data-view="line">
     <div class="panel">
-      <h2>Inspection on a moving line</h2>
-      <p>QualViz is SensoVision's platform for optical sorting and inspection. I work on its measurement, text reading and defect detection, and on joining several cameras into one OK or NG decision.</p>
-      <p class="tools">C++, Qt, OpenCV, ONNX Runtime, CUDA</p>
-      <div class="live">
-        <div class="view" id="line-view"></div>
-        <dl class="read">
-          <div><dt>Result</dt><dd><b id="line-verdict" class="verdict">--</b> <span id="line-why">Waiting for a part</span></dd></div>
-          <div><dt>Diameter</dt><dd id="line-size">--</dd></div>
-          <div><dt>Holes</dt><dd id="line-holes">--</dd></div>
-          <div><dt>Total</dt><dd id="line-count">0 passed, 0 rejected</dd></div>
-        </dl>
+      <div class="say">
+        <h2>Inspection on a moving line</h2>
+        <p>QualViz is SensoVision's platform for optical sorting and inspection. I work on its measurement, text reading and defect detection, and on joining several cameras into one OK or NG decision.</p>
+        <p class="tools">C++, Qt, OpenCV, ONNX Runtime, CUDA</p>
       </div>
-      <div class="try" role="group" aria-label="Send a bad part">
-        <span>Send a bad part:</span>
-        <button type="button" data-defect="hole">Missing hole</button>
-        <button type="button" data-defect="small">Too small</button>
-        <button type="button" data-defect="chip">Chipped edge</button>
+      <div class="show">
+        <div class="live">
+          <div class="view" id="line-view"></div>
+          <dl class="read">
+            <div><dt>Result</dt><dd><b id="line-verdict" class="verdict">--</b> <span id="line-why">Waiting for a part</span></dd></div>
+            <div><dt>Diameter</dt><dd id="line-size">--</dd></div>
+            <div><dt>Holes</dt><dd id="line-holes">--</dd></div>
+            <div><dt>Total</dt><dd id="line-count">0 passed, 0 rejected</dd></div>
+          </dl>
+        </div>
+        <div class="try" role="group" aria-label="Send a bad part">
+          <span>Send a bad part:</span>
+          <button type="button" data-defect="hole">Missing hole</button>
+          <button type="button" data-defect="small">Too small</button>
+          <button type="button" data-defect="chip">Chipped edge</button>
+        </div>
+        <p class="note" id="line-note" aria-live="polite">Your browser measures each picture as it is taken. The result is not scripted.</p>
       </div>
-      <p class="note" id="line-note" aria-live="polite">Your browser measures each picture as it is taken. The result is not scripted.</p>
     </div>
   </section>
 
   <section id="sort" class="stage" data-view="sort">
     <div class="panel">
-      <h2>Sorting grain in free fall</h2>
-      <p>Grain slides down a chute and falls past a line-scan camera. The software finds each grain, picks the air nozzle in its path and sends the moment to fire over Modbus TCP. I wrote the application, the PLC logic and the STM32 firmware for the ejection.</p>
-      <p class="tools">Line-scan cameras, Modbus TCP, PLC, STM32</p>
-      <div class="live">
-        <div class="view" id="sort-view"></div>
-        <dl class="read pairs">
-          <div><dt>Checked</dt><dd id="sort-checked">0</dd></div>
-          <div><dt>Blown out</dt><dd id="sort-removed">0</dd></div>
-          <div><dt>Good ones lost</dt><dd id="sort-lost">0</dd></div>
-          <div><dt>Last bad one</dt><dd id="sort-last">--</dd></div>
-        </dl>
+      <div class="say">
+        <h2>Sorting grain in free fall</h2>
+        <p>Grain slides down a chute and falls past a line-scan camera. The software finds each grain, picks the air nozzle in its path and sends the moment to fire over Modbus TCP. I wrote the application, the PLC logic and the STM32 firmware for the ejection.</p>
+        <p class="tools">Line-scan cameras, Modbus TCP, PLC, STM32</p>
       </div>
-      <div class="try" role="group" aria-label="Add a handful of bad grains">
-        <span>Add a handful of:</span>
-        <button type="button" data-grain="dark">Discoloured</button>
-        <button type="button" data-grain="broken">Broken</button>
-        <button type="button" data-grain="stone">Stones</button>
+      <div class="show">
+        <div class="live">
+          <div class="view" id="sort-view"></div>
+          <dl class="read pairs">
+            <div><dt>Checked</dt><dd id="sort-checked">0</dd></div>
+            <div><dt>Blown out</dt><dd id="sort-removed">0</dd></div>
+            <div><dt>Good ones lost</dt><dd id="sort-lost">0</dd></div>
+            <div><dt>Last bad one</dt><dd id="sort-last">--</dd></div>
+          </dl>
+        </div>
+        <div class="try" role="group" aria-label="Add a handful of bad grains">
+          <span>Add a handful of:</span>
+          <button type="button" data-grain="dark">Discoloured</button>
+          <button type="button" data-grain="broken">Broken</button>
+          <button type="button" data-grain="stone">Stones</button>
+        </div>
+        <p class="note" id="sort-note" aria-live="polite">The picture grows line by line and every grain is judged from its pixels. Slowed down so you can follow it.</p>
       </div>
-      <p class="note" id="sort-note" aria-live="polite">The picture grows line by line and every grain is judged from its pixels. Slowed down so you can follow it.</p>
     </div>
   </section>
 
   <section id="robot" class="stage" data-view="robot">
     <div class="panel">
-      <h2>Talking to robots and PLCs</h2>
-      <p>A vision result only matters when the machine acts on it. I write the communication between the inspection software and PLCs, encoders, and SCARA, Cartesian and 6-axis robots.</p>
-      <p class="tools">Modbus RTU and TCP, SLMP, EtherNet/IP, TCP/IP, RS-232</p>
-      <dl class="joints" id="joints" aria-label="Joint angles">
-        <div><dt>J1</dt><dd>0.0°</dd></div><div><dt>J2</dt><dd>0.0°</dd></div><div><dt>J3</dt><dd>0.0°</dd></div>
-        <div><dt>J4</dt><dd>0.0°</dd></div><div><dt>J5</dt><dd>0.0°</dd></div><div><dt>J6</dt><dd>0.0°</dd></div>
-      </dl>
-      <p class="frame"><span>Modbus RTU frame with these angles</span><code id="frame">--</code></p>
-      <div class="try"><button type="button" id="drive" aria-pressed="false">Drive the arm</button></div>
-      <p class="note" id="robot-note" aria-live="polite">The arm is running its own pick-and-place job.</p>
+      <div class="say">
+        <h2>Talking to robots and PLCs</h2>
+        <p>A vision result only matters when the machine acts on it. I write the communication between the inspection software and PLCs, encoders, and SCARA, Cartesian and 6-axis robots.</p>
+        <p class="tools">Modbus RTU and TCP, SLMP, EtherNet/IP, TCP/IP, RS-232</p>
+      </div>
+      <div class="show">
+        <dl class="joints" id="joints" aria-label="Joint angles">
+          <div><dt>J1</dt><dd>0.0°</dd></div><div><dt>J2</dt><dd>0.0°</dd></div><div><dt>J3</dt><dd>0.0°</dd></div>
+          <div><dt>J4</dt><dd>0.0°</dd></div><div><dt>J5</dt><dd>0.0°</dd></div><div><dt>J6</dt><dd>0.0°</dd></div>
+        </dl>
+        <p class="frame"><span>Modbus RTU frame with these angles</span><code id="frame">--</code></p>
+        <div class="try"><button type="button" id="drive" aria-pressed="false">Drive the arm</button></div>
+        <p class="note" id="robot-note" aria-live="polite">The arm is running its own pick-and-place job.</p>
+      </div>
     </div>
   </section>
 
   <section id="board" class="stage" data-view="board">
     <div class="panel">
-      <h2>Circuit board inspection</h2>
-      <p>I built a system where a camera on an XY gantry steps across a circuit board, photographs each area, and checks it for assembly defects. The computer keeps the gantry and the camera in step and reports OK or NG for each board.</p>
-      <div class="live wide">
-        <div class="view" id="board-view"></div>
-        <dl class="read">
-          <div><dt>Result</dt><dd><b id="board-verdict" class="verdict">--</b></dd></div>
-          <div><dt>Picture</dt><dd id="board-tile">--</dd></div>
-        </dl>
+      <div class="say">
+        <h2>Circuit board inspection</h2>
+        <p>I built a system where a camera on an XY gantry steps across a circuit board, photographs each area, and checks it for assembly defects. The computer keeps the gantry and the camera in step and reports OK or NG for each board.</p>
       </div>
-      <div class="try">
-        <button type="button" id="board-random">Remove a component</button>
-        <button type="button" id="board-restore" hidden>Put them back</button>
+      <div class="show">
+        <div class="live wide">
+          <div class="view" id="board-view"></div>
+          <dl class="read">
+            <div><dt>Result</dt><dd><b id="board-verdict" class="verdict">--</b></dd></div>
+            <div><dt>Picture</dt><dd id="board-tile">--</dd></div>
+          </dl>
+        </div>
+        <div class="try">
+          <button type="button" id="board-random">Remove a component</button>
+          <button type="button" id="board-restore" hidden>Put them back</button>
+        </div>
+        <p class="note" id="board-note" aria-live="polite">You can also click any component on the board. This demo compares each picture with a good board.</p>
       </div>
-      <p class="note" id="board-note" aria-live="polite">You can also click any component on the board. This demo compares each picture with a good board.</p>
     </div>
   </section>
 
   <section id="hand" class="stage" data-view="hand">
     <div class="panel">
-      <h2>SIGN-BRIDGE: sign language to text</h2>
-      <p>A camera follows 21 points on the hand with MediaPipe, and an LSTM network recognises the sign from the sequence of frames. I presented the work as a research paper.</p>
-      <p class="tools">Python, TensorFlow, MediaPipe, OpenCV</p>
-      <p class="sign"><span>Read from the points</span><strong id="sign-label">Open palm</strong>
-        <span id="fingers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></p>
-      <div class="try" role="group" aria-label="Choose a sign">
-        <button type="button" data-sign="palm" aria-pressed="false">Open palm</button>
-        <button type="button" data-sign="point" aria-pressed="false">Pointing</button>
-        <button type="button" data-sign="victory" aria-pressed="false">Victory</button>
-        <button type="button" data-sign="thumb" aria-pressed="false">Thumbs up</button>
-        <button type="button" data-sign="love" aria-pressed="false">I love you</button>
+      <div class="say">
+        <h2>SIGN-BRIDGE: sign language to text</h2>
+        <p>A camera follows 21 points on the hand with MediaPipe, and an LSTM network recognises the sign from the sequence of frames. I presented the work as a research paper.</p>
+        <p class="tools">Python, TensorFlow, MediaPipe, OpenCV</p>
       </div>
-      <p class="note">Here a robot hand makes the signs and a simple rule reads them from the points. The project uses the trained network. <a href="https://github.com/abhi107d/sign_bridge">See the code</a></p>
+      <div class="show">
+        <p class="sign"><span>Read from the points</span><strong id="sign-label">Open palm</strong>
+          <span id="fingers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></p>
+        <div class="try" role="group" aria-label="Choose a sign">
+          <button type="button" data-sign="palm" aria-pressed="false">Open palm</button>
+          <button type="button" data-sign="point" aria-pressed="false">Pointing</button>
+          <button type="button" data-sign="victory" aria-pressed="false">Victory</button>
+          <button type="button" data-sign="thumb" aria-pressed="false">Thumbs up</button>
+          <button type="button" data-sign="love" aria-pressed="false">I love you</button>
+        </div>
+        <p class="note">Here a robot hand makes the signs and a simple rule reads them from the points. The project uses the trained network. <a href="https://github.com/abhi107d/sign_bridge">See the code</a></p>
+      </div>
     </div>
   </section>
 
@@ -205,10 +237,10 @@
     <section class="built" aria-labelledby="built">
       <div class="open">
         <h2 id="built">The real software</h2>
-        <p>The 3D scenes above are models. These are recordings and screenshots of the software I work on.</p>
+        <p>The 3D scenes above are models. These five cards show recordings and screenshots of the software I work on.</p>
       </div>
-      <ul>
-        <li class="case">
+      <ul class="deck">
+        <li class="case" data-n="1 of 5">
           <div class="about">
             <h3>3D scans of real boards</h3>
             <p>Measured with projected stripes and one camera. I work on the calibration, the depth calculation and joining scans taken from different directions. The heights are checked with a vernier caliper.</p>
@@ -229,7 +261,7 @@
             </figure>
           </div>
         </li>
-        <li class="case">
+        <li class="case" data-n="2 of 5">
           <div class="about">
             <h3>QualViz inspection software</h3>
             <p>QualViz runs machines that inspect parts on a moving line. It photographs every part, checks it, and tells the machine what to do with it.</p>
@@ -257,7 +289,7 @@
             </figure>
           </div>
         </li>
-        <li class="case">
+        <li class="case" data-n="3 of 5">
           <div class="about">
             <h3>VizBot smart camera</h3>
             <p>A camera that inspects on its own and is set up from a web browser. I rebuilt its backend in C++ and Qt 6 with a web console in TypeScript, and added autofocus, light control, offline inspection and production reports.</p>
@@ -271,7 +303,7 @@
             </figure>
           </div>
         </li>
-        <li class="case">
+        <li class="case" data-n="4 of 5">
           <div class="about">
             <h3>Circuit board inspector</h3>
             <p>The application for the gantry machine. It learns from a good board, steps over each new one, stitches the pictures as they arrive and marks every difference for review.</p>
@@ -285,7 +317,7 @@
             </figure>
           </div>
         </li>
-        <li class="case">
+        <li class="case" data-n="5 of 5">
           <div class="about">
             <h3>Monitoring a 14&#8209;tank etching line</h3>
             <p>A Windows app that reads the line's PLC, shows every tank live, and records temperatures, batches and alarms.</p>

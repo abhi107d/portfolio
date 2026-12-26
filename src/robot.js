@@ -298,14 +298,12 @@ export function createRobot() {
       start: up * 0.45, time: up * 0.45 + over + down * 0.5,
     };
   }
+  /** Fetch a part from the tray that is being emptied, or carry the held one across to the other tray. */
   function next() {
-    if (held) return route(slots.find((s) => !s.item), 0.7 * direction);
-    let from = slots.find((s) => s.side === direction && s.item);
-    if (!from) {
-      direction *= -1;
-      from = slots.find((s) => s.side === direction && s.item);
-    }
-    return route(from, 0);
+    const place = (side, full) => slots.find((s) => s.side === side && Boolean(s.item) === full);
+    if (held) return route(place(-direction, false) ?? place(direction, false), 0.7 * direction);
+    if (!place(direction, true)) direction *= -1;
+    return route(place(direction, true), 0);
   }
   function auto(dt) {
     leg ??= next();
@@ -402,5 +400,11 @@ export function createRobot() {
     get holding() {
       return Boolean(held);
     },
+    /** Parts in the blue and in the black tray. */
+    get trays() {
+      return [-1, 1].map((side) => slots.filter((s) => s.side === side && s.item).length);
+    },
+    /** Where the gripper is, and the part in it. */
+    reach: () => ({ tool: grip.getWorldPosition(new THREE.Vector3()), part: held?.getWorldPosition(new THREE.Vector3()) }),
   };
 }

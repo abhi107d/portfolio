@@ -12,6 +12,7 @@ import { createSort } from './sort.js';
 import { createRobot } from './robot.js';
 import { createBoard } from './board.js';
 import { createHand } from './hand.js';
+import { createMe } from './me.js';
 import { playClips } from './clips.js';
 
 const $ = (s) => document.querySelector(s);
@@ -69,66 +70,84 @@ function start() {
   };
   // The inspection camera turns instead: heading, tilt, how far it is taken apart, and the room it needs [width, height].
   const EYE = {
-    top: [{ yaw: -0.74, pitch: 0.1, apart: 0, w: 2.62, h: 2.64 }, { yaw: -0.34, pitch: 0.16, apart: 0.12, w: 2.6, h: 2.7 }],
+    top: [{ yaw: -0.7, pitch: 0.1, apart: 0, w: 2.62, h: 2.64 }, { yaw: -0.82, pitch: 0.18, apart: 0.12, w: 2.6, h: 2.7 }],
     eye: [{ yaw: -0.98, pitch: 0.36, apart: 1, w: 5.95, h: 4.6 }, { yaw: -1.16, pitch: 0.28, apart: 1, w: 6.4, h: 4.4 }],
     contact: [{ yaw: -0.6, pitch: 0.12, apart: 0, w: 2.1, h: 2.6 }, { yaw: -0.46, pitch: 0.08, apart: 0, w: 2.1, h: 2.55 }],
+  };
+  // A phone is tall and narrow: the open camera stands more upright, and both trays have to fit beside the robot.
+  const PHONE = {
+    eye: [{ yaw: -0.66, pitch: 0.78, apart: 1, w: 4.7, h: 5.3 }, { yaw: -0.82, pitch: 0.7, apart: 1, w: 5.1, h: 5.1 }],
+    robot: [[[-2.2, 3.5, 8.9], [0, 1.0, 0.4]], [[1.8, 3.7, 8.8], [-0.06, 0.95, 0.5]]],
   };
   const sections = $$('[data-view]').map((el) => ({ el, name: el.dataset.view, panel: el.querySelector('.panel'), seen: 1, a: 0, b: 0 }));
   let H = 1;
   let W = 1;
-  let mobile = false;
-  const LIFT = 0.1; // on phones the camera sits this much above the middle
+  let narrow = false; // a phone or a small tablet: the words come in two steps, on the lower edge
+  let mobile = false; // ... and it is held upright, so the picture goes above them
+  const holder = $('#avatar');
+  const portrait = { size: 0, x: 0, y: 0, drawn: 0 }; // the portrait: its size and its place on the screen
+  const HEAD = 56; // height of the menu
+  const NAME = 116; // ... and of the big name, on phones
   function measure() {
     W = innerWidth;
     H = innerHeight;
-    mobile = W < 860;
+    narrow = W < 860;
+    mobile = narrow && H > W * 0.9;
     for (const s of sections) {
-      const top = s.el.getBoundingClientRect().top + scrollY;
-      const tall = s.panel.offsetHeight;
-      // On phones the text is a card pinned to the bottom edge; `free` is the share of the screen above it.
-      const room = mobile && s.name !== 'top' && s.name !== 'contact' ? H - tall : 0;
-      s.panel.style.setProperty('--tall', `${tall}px`);
-      s.a = top - room;
-      s.b = Math.max(s.a, top + s.el.offsetHeight - H);
-      s.free = clamp((room + s.panel.firstElementChild.offsetTop - 20) / H, 0.28, 1);
+      s.a = s.el.getBoundingClientRect().top + scrollY;
+      s.b = Math.max(s.a, s.a + s.el.offsetHeight - H);
+      // On phones the text lies on the lower edge; `free` is the share of the screen above it.
+      const first = Math.min(...[...s.panel.children].map((el) => el.offsetTop));
+      s.text = s.panel.offsetHeight - first;
+      s.free = mobile ? clamp(first / H, 0.35, 1) : 1;
+      s.panel.style.setProperty('--text', `${s.text}px`);
+      const top = s.name === 'top' || s.name === 'contact' ? NAME : HEAD;
+      s.high = mobile ? 0.5 - (s.free + top / H) / 2 : s.name === 'top' ? -0.03 : 0;
     }
     const last = sections.at(-1);
     const end = document.documentElement.scrollHeight - H;
     last.a = Math.min(last.a, end - 1);
     last.b = end;
-    const lift = mobile ? LIFT : 0;
-    eye.fitName({ distance: stand(EYE.top[0], 'top', 1), fov: CLOSE, aspect: W / H, height: H, top: 74, margin: mobile ? 0.05 : 0.034, high: lift, shift: mobile ? 0 : heroShift() });
-    for (const el of cases) el.style.setProperty('--stick', `${Math.min(0, H - el.offsetHeight)}px`);
+    const { free, high } = sections[0];
+    eye.fitName({ distance: stand(EYE.top[0], 'top', free), fov: CLOSE, aspect: W / H, height: H, top: 74, margin: mobile ? 0.05 : 0.034, high, shift: mobile ? 0 : heroShift() });
+    const box = holder.offsetWidth;
+    portrait.size = box;
+    portrait.x = ((holder.offsetLeft + box / 2) / W) * 2 - 1;
+    portrait.y = 1 - ((holder.offsetTop + box / 2) / H) * 2;
+    stack();
     plan();
   }
-  /** The first view sits between the words on the left and the facts on the right; narrow screens show no facts. */
-  const heroShift = () => (W < 1280 ? 0.13 : -0.002);
+  /** The first view sits between the words on the left and the portrait on the right; on narrow screens both are left. */
+  const heroShift = () => (W < 1280 ? 0.15 : 0.02);
   /** Distance at which the inspection camera fits its part of the screen. */
   function stand(e, place, free) {
     const tan = Math.tan((CLOSE * Math.PI) / 360) * 2;
     const wide = mobile ? (place === 'eye' ? 0.92 : 0.8) : place === 'eye' ? 0.6 : 0.46;
-    const high = mobile ? (place === 'eye' ? free * 0.8 : 0.46) : place === 'eye' ? 0.86 : 0.8;
+    const high = mobile ? (place === 'eye' ? free * 0.84 : (free - NAME / H) * 0.94) : place === 'eye' ? 0.86 : 0.8;
     return Math.max(e.w / (tan * (W / H) * wide), e.h / (tan * high));
   }
-  const cases = $$('.case');
   const NAMES = ['top', 'eye', 'scan', 'line', 'sort', 'robot', 'board', 'hand', 'contact'];
   /** One continuous move per scene, through every view, at the scroll position where it belongs. */
   let path = {};
   function plan() {
     const at = Object.fromEntries(sections.map((s) => [s.name, s]));
     const between = (a, b, k) => lerp(at[a].b, at[b].a, k);
-    const view = (name, i) => VIEWS[name][i].map(([x, y, z]) => [x + (X[name] ?? 0), y, z]).flat();
+    const view = (name, i) => ((mobile && PHONE[name]) || VIEWS[name])[i].map(([x, y, z]) => [x + (X[name] ?? 0), y, z]).flat();
     const from = (v, d) => v.map((c, i) => c + (d[i] ?? 0));
-    const turn = (e, place, free, more) => [e.yaw, e.pitch, e.apart, stand(e, place, free), more];
+    const turn = (e, place, free, more, follow) => [e.yaw, e.pitch, e.apart, stand(e, place, free), more, follow];
+    const open = mobile ? PHONE.eye : EYE.eye;
     const shut = { yaw: 0, pitch: 0, apart: 0, w: 3, h: 3 };
-    const inside = turn(shut, 'eye', at.eye.free, 0);
+    const inside = turn(shut, 'eye', at.eye.free, 0, 0.25);
     inside[3] = 2.1;
     const flight = view('scan', 1);
     const core = [...scan.core.toArray(), ...scan.core.toArray()];
+    const close = at.eye.b - H * 0.3; // the camera starts to go back together
+    at.eye.last = close;
+    const early = H * 0.13; // between two stations the walk starts a little before the words are gone
     const hall = [[between('scan', 'line', 0.5), from(view('line', 0), [1.6, 1.7, -3.2])]];
     const stations = ['line', 'sort', 'robot', 'board', 'hand'];
     stations.forEach((name, i) => {
-      hall.push([at[name].a, view(name, 0)], [at[name].b, view(name, 1)]);
+      hall.push([at[name].a + (i ? early : 0), view(name, 0)], [at[name].b - (stations[i + 1] ? early : 0), view(name, 1)]);
       const next = stations[i + 1];
       if (!next) return;
       // Step back between two stations, so both are in view for a moment.
@@ -138,11 +157,11 @@ function start() {
     });
     path = {
       eye: track([
-        [at.top.a, turn(EYE.top[0], 'top', 1, 0)],
-        [at.top.b, turn(EYE.top[1], 'top', 1, 0)],
-        [at.eye.a, turn(EYE.eye[0], 'eye', at.eye.free, 1)],
-        [at.eye.b, turn(EYE.eye[1], 'eye', at.eye.free, 1)],
-        [between('eye', 'scan', 0.34), turn(shut, 'eye', at.eye.free, 0.12)],
+        [at.top.a, turn(EYE.top[0], 'top', at.top.free, 0, 1)],
+        [at.top.b, turn(EYE.top[1], 'top', at.top.free, 0, 1)],
+        [at.eye.a, turn(open[0], 'eye', at.eye.free, 1, 0.25)],
+        [close, turn(open[1], 'eye', at.eye.free, 1, 0.25)],
+        [between('eye', 'scan', 0.34), turn(shut, 'eye', at.eye.free, 0.12, 0.25)],
         [between('eye', 'scan', 0.5), inside],
       ]),
       scan: track([
@@ -154,12 +173,12 @@ function start() {
       ]),
       hall: track(hall),
       contact: track([
-        [at.contact.a, turn(EYE.contact[0], 'contact', 1, 1)],
-        [Math.max(at.contact.b, at.contact.a + 1), turn(EYE.contact[1], 'contact', 1, 1)],
+        [at.contact.a, turn(EYE.contact[0], 'contact', at.contact.free, 1, 1)],
+        [Math.max(at.contact.b, at.contact.a + 1), turn(EYE.contact[1], 'contact', at.contact.free, 1, 1)],
       ]),
     };
   }
-  const pose = { p: new THREE.Vector3(), t: new THREE.Vector3(), place: 'top', scene: 'eye', veil: 0, shut: 0, dark: 0, shift: 1, free: 1, step: 0, yaw: 0, pitch: 0, apart: 0, far: 6 };
+  const pose = { p: new THREE.Vector3(), t: new THREE.Vector3(), place: 'top', scene: 'eye', veil: 0, shut: 0, dark: 0, shift: 1, high: 0, follow: 1, step: 0, yaw: 0, pitch: 0, apart: 0, far: 6 };
   /** Texts fade out on leaving and in on arriving, so two never share the screen. */
   function fade(y) {
     sections.forEach((s, i) => {
@@ -167,7 +186,14 @@ function start() {
       const after = sections[i + 1];
       let o = 1;
       if (before && y < s.a) o = smooth(((y - before.b) / (s.a - before.b) - 0.5) * 2.4);
-      else if (after && y > s.b && after.name !== 'contact') o = 1 - smooth(((y - s.b) / (after.a - s.b)) * 2.2);
+      else if (after && y > s.b) o = 1 - smooth(after.name === 'contact' ? ((y - s.b) / H) * 1.7 - 0.25 : ((y - s.b) / (after.a - s.b)) * 2.2);
+      // On phones a section shows its words first, then what there is to watch and try.
+      const page = narrow && s.b > s.a ? smooth(((y - s.a) / (s.b - s.a) - 0.42) / 0.16) : 0;
+      if (page !== s.page) {
+        s.page = page;
+        s.panel.style.setProperty('--page', page.toFixed(3));
+        s.panel.dataset.page = page > 0.5 ? 2 : 1;
+      }
       if (o === s.seen) return;
       s.seen = o;
       s.panel.style.setProperty('--o', o.toFixed(3));
@@ -182,8 +208,8 @@ function start() {
     const next = sections[i + 1];
     const k = next ? clamp((y - s.b) / (next.a - s.b)) : 0; // how far on the way to the next section
     pose.place = k > 0.5 ? next.name : s.name;
-    pose.step = k > 0.5 ? 0 : s.b > s.a ? clamp((y - s.a) / (s.b - s.a)) : 0;
-    pose.free = next ? lerp(s.free, next.free, smooth(k)) : 1;
+    pose.step = k > 0.5 ? 0 : s.b > s.a ? clamp((y - s.a) / ((s.last ?? s.b) - s.a)) : 0;
+    pose.high = next ? lerp(s.high, next.high, smooth(k)) : s.high;
     pose.veil = pose.shut = 0;
     pose.dark = pose.shift = 1;
     if (s.name === 'top') {
@@ -197,7 +223,7 @@ function start() {
       pose.veil = smooth(1 - Math.abs(k - 0.5) / 0.3);
     }
     pose.scene = EYE[pose.place] ? 'eye' : pose.place === 'scan' ? 'scan' : 'hall';
-    if (pose.scene === 'eye') [pose.yaw, pose.pitch, pose.apart, pose.far, pose.shift] = (pose.place === 'contact' ? path.contact : path.eye)(y);
+    if (pose.scene === 'eye') [pose.yaw, pose.pitch, pose.apart, pose.far, pose.shift, pose.follow] = (pose.place === 'contact' ? path.contact : path.eye)(y);
     else {
       const v = path[pose.scene](y);
       pose.p.fromArray(v);
@@ -393,9 +419,12 @@ function start() {
     $('#parts').style.visibility = o ? 'visible' : '';
     if (!o) return;
     const now = Math.min(tags.length - 1, Math.floor(p.step * tags.length));
+    const floor = mobile ? sections[1].free * H - 52 : H; // a label must not run into the text on a phone
     tags.forEach(({ tag, el }, i) => {
-      eye.anchor(tag, spot).project(camera);
-      el.style.translate = `${(((spot.x + 1) / 2) * W).toFixed(1)}px ${(((1 - spot.y) / 2) * H).toFixed(1)}px`;
+      eye.anchor(tag, spot, mobile).project(camera);
+      const y = ((1 - spot.y) / 2) * H;
+      el.style.translate = `${(((spot.x + 1) / 2) * W).toFixed(1)}px ${y.toFixed(1)}px`;
+      el.style.opacity = y > floor ? 0 : '';
       el.toggleAttribute('data-now', i === now);
     });
   }
@@ -405,7 +434,8 @@ function start() {
   let paused = calm.matches;
   const motion = $('#motion');
   const label = () => {
-    motion.textContent = paused ? 'Play motion' : 'Pause motion';
+    motion.title = paused ? 'Play motion' : 'Pause motion';
+    motion.setAttribute('aria-label', motion.title);
     document.body.dataset.still = paused;
   };
   function play() {
@@ -433,7 +463,51 @@ function start() {
     marked = now;
     for (const a of marks) a.toggleAttribute('data-here', a.hash === `#${now}`);
   }
+  const deck = $$('.case').map((el) => ({ el }));
+  /** The project cards stop below one another, like a deck. A card taller than the screen stops when its end is in view. */
+  function stack() {
+    const [base, step] = narrow ? [54, 7] : [62, 10];
+    const pile = deck[0].el.parentElement;
+    pile.style.removeProperty('--tall');
+    if (!narrow) pile.style.setProperty('--tall', `${Math.max(...deck.map((c) => c.el.offsetHeight))}px`);
+    const gap = parseFloat(getComputedStyle(pile).rowGap);
+    let y = pile.getBoundingClientRect().top + scrollY;
+    deck.forEach((c, i) => {
+      const tall = c.el.offsetHeight;
+      c.top = y;
+      c.line = base + i * step;
+      c.el.style.setProperty('--stick', `${Math.min(c.line, H - tall - 14)}px`);
+      y += tall + gap;
+    });
+  }
+  /** How far each card has come in, and how many lie on top of it. */
+  function deal() {
+    let depth = 0;
+    for (const c of deck.toReversed()) {
+      const come = clamp((H - c.top + scrollY) / (H - c.line));
+      if (come !== c.come) c.el.style.setProperty('--in', (c.come = come).toFixed(3));
+      if (depth !== c.depth) c.el.style.setProperty('--depth', (c.depth = depth).toFixed(3));
+      depth += come;
+    }
+  }
+
   const roll = new Spring(scrollY, 8.5);
+  const leap = new Spring(0, 17);
+  let leaping = false;
+  let before = scrollY;
+  /** The picture follows the page with some weight. A jump across many screens goes dark instead of racing through them. */
+  function follow(dt) {
+    if (calm.matches) roll.set(scrollY);
+    else if (Math.abs(scrollY - roll.value) > H * 2.5) leaping = true;
+    if (leaping && leap.value > 0.97) {
+      roll.set(scrollY);
+      leaping = Math.abs(scrollY - before) > H * 0.02;
+    }
+    if (!leaping) roll.step(dt, scrollY);
+    before = scrollY;
+    document.body.classList.toggle('leap', leaping);
+    return leap.step(dt, leaping ? 1 : 0);
+  }
   const look = { x: new Spring(0, 4.5), y: new Spring(0, 4.5) };
   let clock = 0;
 
@@ -519,17 +593,17 @@ function start() {
   const boom = new THREE.Vector3();
   const side = new THREE.Vector3();
   function frame(dt) {
-    if (calm.matches || Math.abs(scrollY - roll.value) > H * 5) roll.set(scrollY);
-    else roll.step(dt, scrollY);
+    const dark = follow(dt);
     const p = poseAt(Math.abs(scrollY - roll.value) < 0.3 ? scrollY : roll.value);
     fade(scrollY);
     if (p.scene === 'hall' && !hall) build();
+    if (place !== p.place || !document.body.style.length) document.body.style.setProperty('--text', `${sections.find((s) => s.name === p.place).text}px`);
     place = p.place;
     document.body.dataset.place = place;
-    veil.style.opacity = p.veil;
+    veil.style.opacity = Math.max(p.veil, dark);
     const step = paused ? 0 : dt;
     clock += step;
-    const free = calm.matches || mobile ? 0 : place === 'robot' && hall.robot.manual ? 0.25 : 1;
+    const free = calm.matches || narrow ? 0 : place === 'robot' && hall.robot.manual ? 0.25 : 1;
     look.x.step(dt, (aim?.x ?? 0) * free);
     look.y.step(dt, (aim?.y ?? 0) * free);
 
@@ -539,6 +613,10 @@ function start() {
     }
     const [x, y] = stage(p);
     iris(p.shut, x, y);
+    if (me && sections[0].seen && (step || portrait.drawn !== portrait.size)) {
+      portrait.drawn = portrait.size;
+      me.update(step, aim && free && { x: aim.x - portrait.x, y: aim.y - portrait.y }, portrait.size, Math.min(devicePixelRatio || 1, 2));
+    }
 
     const covered = cover.getBoundingClientRect();
     document.body.classList.toggle('sheeted', covered.top <= 50 && covered.bottom > 60);
@@ -548,6 +626,7 @@ function start() {
     }
     mark(covered);
     if (p.scene !== 'eye') $('#parts').style.visibility = '';
+    if (covered.top < H && covered.bottom > 0) deal();
     if (covered.top <= 0 && covered.bottom >= H) return;
     draw(p, step);
     if (p.scene === 'eye') label3d(p);
@@ -558,7 +637,7 @@ function start() {
     // Keep the picture clear of the text: right of it on wide screens, above it on phones.
     const aspect = W / H;
     const wide = mobile ? 0 : lerp(heroShift(), p.scene === 'eye' ? (p.place === 'contact' ? 0.24 : 0.2) : 0.2, p.shift);
-    const high = mobile ? (p.place === 'top' || p.place === 'contact' ? LIFT : 0.5 - (p.free + 56 / H) / 2) : 0;
+    const high = p.high;
     if (p.scene === 'eye') {
       camera.position.set(0, 0, p.far);
       camera.lookAt(0, 0, 0);
@@ -580,7 +659,7 @@ function start() {
   function draw(p, step) {
     renderer.info.reset();
     if (p.scene === 'eye') {
-      eye.update(step, { yaw: p.yaw, pitch: p.pitch, apart: p.apart, dark: p.dark, look, follow: p.place === 'eye' ? 0.25 : 1, tight: smooth(p.shut * 1.6), cover: p.place === 'contact' });
+      eye.update(step, { yaw: p.yaw, pitch: p.pitch, apart: p.apart, dark: p.dark, look, follow: p.follow, tight: smooth(p.shut * 1.6), cover: p.place === 'contact' });
       camera.updateMatrixWorld();
       eye.body.updateMatrixWorld();
       picture.draw(eye.scene, camera);
@@ -619,6 +698,23 @@ function start() {
       return `${(x + Math.cos(a) * r).toFixed(1)}px ${(y + Math.sin(a) * r).toFixed(1)}px`;
     });
     blind.style.clipPath = `polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${points.join(', ')}, 0 0)`;
+  }
+
+  /** The portrait has its own small canvas; the still picture stays until that is ready. */
+  let me = null;
+  async function meet() {
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.addEventListener('webglcontextlost', () => {
+      me = null;
+      holder.classList.remove('live');
+    });
+    const made = createMe(canvas);
+    await made.compile();
+    made.update(0, null, portrait.size, Math.min(devicePixelRatio || 1, 2));
+    holder.append(canvas);
+    holder.classList.add('live');
+    me = made;
   }
 
   const cover = $('#work');
@@ -678,6 +774,8 @@ function start() {
   const idle = () => new Promise((done) => later(done, { timeout: 1200 }));
   async function prepare() {
     await idle();
+    meet().catch(() => {});
+    await idle();
     eye.photograph(sharp, soft);
     for (const name of Object.keys(MAKE)) {
       await idle();
@@ -702,6 +800,9 @@ function start() {
       run(seconds, to = scrollY) {
         scrollTo({ top: to, behavior: 'instant' });
         roll.set(to);
+        leap.set(0);
+        leaping = false;
+        before = to;
         for (let t = 0; t < seconds; t += 1 / 30) frame(1 / 30);
         return { place, quality, gear, held: { ...held }, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
       },
@@ -713,6 +814,8 @@ function start() {
         return hall;
       },
       camera,
+      pose,
+      tags: TAGS,
       X,
       eye,
       picture,

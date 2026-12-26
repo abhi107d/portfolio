@@ -156,7 +156,7 @@ export const TAGS = [
   { name: 'lens', on: 'lens', at: [0, -0.52, 1.25] },
   { name: 'iris', on: 'lens', at: [0.24, 0.3, 0.76] },
   { name: 'sensor', on: 'sensor', at: [0, -0.43, -0.38] },
-  { name: 'board', on: 'board', at: [0, 0.63, -0.585] },
+  { name: 'board', on: 'board', at: [0, 0.63, -0.585], upright: [-0.6, 0.34, -0.585] }, // clear of the housing on a phone
   { name: 'plugs', on: 'shell', at: [0.25, -1.3, -0.42] },
 ];
 
@@ -709,8 +709,8 @@ export function createEye({ renderer, small }) {
       bundle.visible = cone.visible = point.visible = rays.uniforms.uGlow.value > 0.002;
     },
     /** Where the label of a part is attached, in the scene. */
-    anchor(tag, out) {
-      return parts[tag.on].localToWorld(out.set(...tag.at));
+    anchor(tag, out, upright) {
+      return parts[tag.on].localToWorld(out.set(...((upright && tag.upright) || tag.at)));
     },
   };
 }

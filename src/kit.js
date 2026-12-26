@@ -335,36 +335,6 @@ export class Model {
   }
 }
 
-/** A loose part that falls, bounces a little and comes to rest. */
-export class Fall {
-  v = new THREE.Vector3();
-  spin = new THREE.Vector3();
-  to = new THREE.Vector3();
-  turn = new THREE.Quaternion();
-  hit = false;
-  step(object, dt) {
-    const p = object.position;
-    this.v.y -= 9.8 * dt;
-    p.addScaledVector(this.v, dt);
-    const w = this.spin.length();
-    if (w > 1e-4) object.quaternion.premultiply(Q.setFromAxisAngle(V.copy(this.spin).divideScalar(w), w * dt));
-    if (p.y < this.to.y && this.v.y < 0) {
-      p.y = this.to.y;
-      this.v.multiplyScalar(0.45);
-      this.v.y *= this.v.y < -0.6 ? -0.6 : 0;
-      this.spin.multiplyScalar(0.3);
-      this.hit = true;
-    }
-    if (!this.hit) return false;
-    p.x = damp(p.x, this.to.x, 9, dt);
-    p.z = damp(p.z, this.to.z, 9, dt);
-    object.quaternion.slerp(this.turn, 1 - Math.exp(-13 * dt));
-    return !this.v.y && object.quaternion.angleTo(this.turn) < 0.01;
-  }
-}
-const V = new THREE.Vector3();
-const Q = new THREE.Quaternion();
-
 // Shapes ----------------------------------------------------------------------------
 
 const ring = (g) => {
