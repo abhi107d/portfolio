@@ -22,8 +22,9 @@ const script = `(async () => {
   };
   const rows = [];
   let before = null;
-  const end = document.documentElement.scrollHeight - innerHeight;
-  for (let y = 0; y <= end; y += ${step}) {
+  const end = document.body.offsetHeight - innerHeight;
+  for (let i = 0; i <= Math.ceil(end / ${step}); i++) {
+    const y = Math.min(end, i * ${step});
     site.run(0.02, y);
     const p = site.pose;
     // Plain parts of the page lie on top of the 3D view, so a change behind them cannot be seen.
@@ -41,8 +42,9 @@ const script = `(async () => {
     rows.push([y, p.place, +move.toFixed(1), +Math.max(p.veil, p.shut).toFixed(2)]);
   }
   const jumps = [];
-  for (let i = 3; i < rows.length - 3; i++) {
-    const near = [-3, -2, -1, 1, 2, 3].map((k) => rows[i + k][2]).sort((a, b) => a - b);
+  for (let i = 3; i < rows.length; i++) {
+    // Near the end the steps before it stand in for the missing ones after it.
+    const near = [-3, -2, -1, 1, 2, 3].map((k) => (rows[i + k] ?? rows[i - k])[2]).sort((a, b) => a - b);
     if (rows[i][2] > 4 + 2.2 * near[4]) jumps.push({ y: rows[i][0], place: rows[i][1], px: rows[i][2], usual: near[3], cover: rows[i][3], around: rows.slice(i - 3, i + 4).map((r) => r[2]) });
   }
   // The fastest stretches: pixels on the screen per pixel of scrolling, averaged over a tenth of a screen.

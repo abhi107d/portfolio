@@ -97,7 +97,7 @@ main { position: relative; pointer-events: none; }
 .stage { height: 215vh; height: 215svh; }
 #top { height: 135vh; height: 135svh; }
 .long { height: 365vh !important; height: 365svh !important; }
-.years { height: 480vh !important; height: 480svh !important; }
+.years { height: 575vh !important; height: 575svh !important; }
 .last { height: 100vh !important; height: 100svh !important; }
 .panel {
   --o: 1;
@@ -229,9 +229,10 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 0.9rem; line-height
 /* Experience: the list beside the height gauge. The step being measured is open. */
 .jobs { width: 100%; display: grid; align-content: start; min-height: var(--most, 0); }
 .jobs li { --c: #5c86ff; position: relative; padding: 9px 0 9px 24px; }
-.jobs li:nth-child(2) { --c: #ff7a33; }
-.jobs li:nth-child(3) { --c: #e3b14a; }
-.jobs li:nth-child(4) { --c: #c3cad0; }
+.jobs li:nth-child(2) { --c: #35c585; }
+.jobs li:nth-child(3) { --c: #ff7a33; }
+.jobs li:nth-child(4) { --c: #e3b14a; }
+.jobs li:nth-child(5) { --c: #c3cad0; }
 .jobs li::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 8px; border-radius: 2px; background: var(--c); opacity: 0.42; transform: scaleX(0.4); transform-origin: 0 0; transition: opacity 0.4s, transform 0.4s; }
 .jobs li[data-on]::before { opacity: 1; transform: none; }
 .jobs :is(.when, .where) { color: var(--soft); font-size: 0.92rem; }
@@ -390,6 +391,7 @@ body[data-still="true"] .pulse { display: none; }
   .cards li, .cards li:nth-child(n) { grid-column: auto; grid-template: auto 1fr / minmax(0, 1fr); }
   .cards li:nth-child(5) .screen { order: 0; }
   .cards .screen { height: clamp(250px, 72vw, 340px); }
+  .cards [data-demo="arm"] .screen { height: clamp(290px, 84vw, 400px); }
   .words { padding: 18px 18px 22px; gap: 8px; }
   .deck { padding: 0 10px; gap: 42vh; }
   .case { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 30px 18px 22px; border-radius: 20px; }
@@ -398,7 +400,7 @@ body[data-still="true"] .pulse { display: none; }
   .many { grid-template-columns: 1fr 1fr; }
   .many .big { grid-column: 1 / -1; grid-row: auto; }
   /* One step at a time, all in the same place, so the picture keeps its size. */
-  .years { height: 430vh !important; height: 430svh !important; }
+  .years { height: 515vh !important; height: 515svh !important; }
   .jobs li { grid-area: 1 / 1; align-self: start; padding: 0 0 0 20px; visibility: hidden; opacity: 0; transition: opacity 0.12s, visibility 0.12s; }
   .jobs li[data-on] { visibility: visible; opacity: 1; transition: opacity 0.3s 0.12s, visibility 0s 0.12s; }
   .jobs li::before { top: 4px; bottom: 4px; }
@@ -453,6 +455,14 @@ body[data-still="true"] .pulse { display: none; }
   .live.wide { grid-template-columns: 240px 1fr; }
   .about { font-size: 0.95rem; line-height: 1.46; }
   .points { gap: 5px; }
+  .jobs li { padding-block: 6px; }
+  .jobs li::before { top: 9px; bottom: 9px; }
+  .more p { margin-top: 6px; }
+}
+@media (min-width: 860px) and (max-height: 660px) {
+  #experience .panel { padding-top: 62px; padding-bottom: 22px; }
+  #experience .note { display: none; }
+  .jobs { line-height: 1.46; }
 }
 
 /* No 3D available: plain, readable page. */

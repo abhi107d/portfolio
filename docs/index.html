@@ -194,7 +194,7 @@
     <div class="panel">
       <div class="say">
         <h2>Circuit board inspection</h2>
-        <p>I built a system where a camera on an XY gantry steps across a circuit board, photographs each area, and checks it for assembly defects. The computer keeps the gantry and the camera in step and reports OK or NG for each board.</p>
+        <p>I built a system where a camera on an XY gantry steps across a circuit board, photographs each area, and checks it for assembly defects. An INVT PLC moves the gantry. The software keeps it in step with the camera and reports OK or NG for each board.</p>
       </div>
       <div class="show">
         <div class="live wide">
@@ -309,8 +309,8 @@
           <div class="about">
             <h3>Circuit board inspector</h3>
             <p>The application for the gantry machine. It learns from a good board, steps over each new one, stitches the pictures as they arrive and marks every difference for review.</p>
-            <p>I wrote it together with the gantry firmware. One sheet of dots calibrates both the camera and the motors in millimetres.</p>
-            <p class="tools">C++, Qt, OpenCV, Arduino, Modbus TCP</p>
+            <p>The motion controller is an INVT PLC. I wrote its program too, and the software commands it over Modbus TCP. One sheet of dots calibrates both the camera and the motors in millimetres.</p>
+            <p class="tools">C++, Qt, OpenCV, INVT PLC, Modbus TCP</p>
           </div>
           <div class="pics">
             <figure>
@@ -322,7 +322,7 @@
         <li class="case" data-n="5 of 5">
           <div class="about">
             <h3>Monitoring a 14&#8209;tank etching line</h3>
-            <p>A Windows app that reads the line's PLC, shows every tank live, and records temperatures, batches and alarms.</p>
+            <p>A Windows app that reads the line's PLC, shows every tank live, and records temperatures, batches and alarms. I worked on it as a freelancer for HAL, in a team of two.</p>
             <p>My part was the read-only Modbus link over RTU, ASCII and TCP, the register map editor, the PLC simulator, the trend charts and the installer.</p>
             <p class="tools">Python, PyQt6, SQLite, Modbus, Delta PLC</p>
           </div>
@@ -342,7 +342,7 @@
     <div class="panel">
       <div class="say">
         <h2 id="exp">Experience</h2>
-        <p class="note">Each block is as tall as the time it took. The blue one grows by a plate every month.</p>
+        <p class="note">Each block is as tall as the time it took. The blue one grows by a plate every month. The green rim is a freelance project.</p>
         <ol class="jobs">
           <li data-on>
             <p class="when">Nov 2025 to now</p>
@@ -351,6 +351,15 @@
               <p class="where">SensoVision Systems, Bengaluru</p>
               <p>I develop QualViz in C++ and Qt: image processing and deep-learning models on the GPU, 3D scanning, sensors read through STM32 boards, and the link to PLCs and robots.</p>
               <p>Debugging is part of the job. When a machine misbehaves, I reproduce the fault, trace it through the logs, and fix the cause.</p>
+            </div></div>
+          </li>
+          <li>
+            <p class="when">Nov 2026</p>
+            <h3>Freelance Software Developer</h3>
+            <div class="more"><div>
+              <p class="where">Hindustan Aeronautics Limited (HAL), Foundry &amp; Forge Division, Bengaluru</p>
+              <p>In a team of two we built the software that monitors an etching line for aerospace parts. I wrote the link to the PLC: read-only Modbus, so it can never write to the plant.</p>
+              <p>I also made a simulator of the PLC, automated tests and the Windows installer.</p>
             </div></div>
           </li>
           <li>
@@ -451,7 +460,7 @@
           </div>
           <div class="node" data-node="machines">
             <h3>Machines</h3>
-            <ul><li>Modbus RTU, ASCII, TCP</li><li>SLMP</li><li>EtherNet/IP</li><li>RS-232, RS-485</li><li>PLCs</li><li>Robots</li></ul>
+            <ul><li>Modbus RTU, ASCII, TCP</li><li>SLMP</li><li>EtherNet/IP</li><li>RS-232, RS-485</li><li>Delta and INVT PLCs</li><li>Motion control</li><li>Robots</li></ul>
           </div>
           <div class="node" data-node="testing">
             <h3>Testing</h3>

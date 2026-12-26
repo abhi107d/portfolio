@@ -13,7 +13,7 @@ import { createRobot } from './robot.js';
 import { createBoard } from './board.js';
 import { createHand } from './hand.js';
 import { createGauge } from './gauge.js';
-import { restOf, stackOf, stepAt } from './years.js';
+import { RESTS, restOf, stackOf, stepAt } from './years.js';
 import { createMe, towards } from './me.js';
 import { playClips } from './clips.js';
 import { startDemos } from './demos.js';
@@ -81,9 +81,10 @@ function start() {
     from: [[0.1, 0.3, 0], [-1.9, 1.6, 7.6]],
     steps: [
       [[-0.06, -0.12, 0], [-1.1, 1.15, 5.9], [-0.6, 0.95, 5.5]],
+      [[-0.02, -0.16, 0], [0.5, 0.88, 6.1], [1.0, 0.74, 5.9]],
       [[-0.06, 4.4, 0], [-0.3, 1.25, 5.8], [0.25, 1.1, 5.6]],
       [[0, 2.2, 0.2], [0.5, 2.75, 5.95], [1.1, 2.4, 5.8]],
-      [[0.1, 2.75, 0], [-1.7, 1.7, 10.6], [-2.4, 1.9, 10.7]],
+      [[0.1, 2.82, 0], [-1.7, 1.7, 11.1], [-2.4, 1.9, 11.2]],
     ],
   };
   // The inspection camera turns instead: heading, tilt, how far it is taken apart, and the room it needs [width, height].
@@ -99,7 +100,8 @@ function start() {
     years: {
       from: [[0.1, 0.2, 0], [-1.9, 1.8, 8.4]],
       steps: [
-        [[0.1, -0.1, 0], [-1.2, 1.35, 7.0], [-0.65, 1.1, 6.7]],
+        [[0.03, -0.1, 0], [-1.2, 1.42, 7.6], [-0.65, 1.18, 7.4]],
+        [[0.03, -0.1, 0], [0.5, 1.2, 7.6], [1.0, 1.05, 7.4]],
         [[0.08, 4.35, 0], [-0.4, 1.5, 7.2], [0.3, 1.3, 7.0]],
         [[0.1, 2.2, 0.2], [0.6, 3.4, 7.7], [1.2, 3.0, 7.6]],
         [[0.1, 2.95, 0], [-1.7, 1.8, 11.8], [-2.4, 2.0, 11.9]],
@@ -143,7 +145,7 @@ function start() {
       s.high = mobile ? 0.5 - (s.free + top / H) / 2 : s.name === 'top' ? -0.03 : 0;
     }
     const last = sections.at(-1);
-    const end = document.documentElement.scrollHeight - H;
+    const end = document.body.offsetHeight - H; // not scrollHeight: words that are still to rise make that too long
     last.a = Math.min(last.a, end - 1);
     last.b = end;
     const { free, high } = sections[0];
@@ -208,8 +210,9 @@ function start() {
       hall: track(hall),
       gauge: track(climb()),
       contact: track([
-        [at.contact.a, turn(EYE.contact[0], 'contact', at.contact.free, 1, 1)],
-        [Math.max(at.contact.b, at.contact.a + 1), turn(EYE.contact[1], 'contact', at.contact.free, 1, 1)],
+        // The section is hardly taller than the screen, so the camera turns while it comes up.
+        [at.contact.a - H * 0.8, turn(EYE.contact[0], 'contact', at.contact.free, 1, 1)],
+        [at.contact.b, turn(EYE.contact[1], 'contact', at.contact.free, 1, 1)],
       ]),
     };
   }
@@ -221,9 +224,8 @@ function start() {
     const view = ([t, d], lift) => [t[0] + d[0], t[1] + lift + d[1], t[2] + d[2], t[0], t[1] + lift, t[2]];
     const keys = [[a - H, view(from, top)]];
     steps.forEach(([t, d, e], i) => {
-      const half = i % 3 ? 0.05 : 0.08;
-      const at = lerp(a, b, restOf(i));
-      keys.push([at - (b - a) * half, view([t, d], i ? 0 : top)], [at + (b - a) * half, view([t, e], i ? 0 : top)]);
+      const lift = i < 2 ? years.steps[i].to : 0;
+      keys.push([lerp(a, b, RESTS[i][0]), view([t, d], lift)], [lerp(a, b, RESTS[i][1]), view([t, e], lift)]);
     });
     return keys;
   }

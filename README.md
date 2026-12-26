@@ -14,7 +14,7 @@ The start page shows a low-poly portrait that looks at the pointer, next to VizB
 | Robot cell | A 6-axis arm with inverse kinematics carries parts from one tray to the other. You can drive it with the pointer. The joint angles are packed into a Modbus RTU frame with a real CRC. |
 | Board inspection | A camera on a gantry photographs the board tile by tile and compares it with a good board. Remove a component and it finds the gap. |
 | Sign language | 21 hand points are turned into a sign with a simple rule on the finger positions. |
-| Experience | Gauge blocks, each as tall as the time it stands for, and a height gauge that measures them while you scroll. The newest block grows by one plate a month. |
+| Experience | Gauge blocks, each as tall as the time it stands for, and a height gauge that measures them while you scroll. The newest block grows by one plate a month, and the rim around one of its plates is a freelance project of that month. |
 
 The machines are simulations made for this site. They use no customer data and no company code.
 

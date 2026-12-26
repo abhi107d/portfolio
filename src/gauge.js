@@ -1,16 +1,17 @@
 // Experience as something to measure: a stack of gauge blocks on a granite plate, read by a digital height gauge.
 import * as THREE from 'three';
-import { Model, S, canvasTexture, mesh, plate, roundShape, seeded, smooth, surf, tone, turned } from './kit.js';
+import { Model, S, canvasTexture, plate, roundShape, seeded, smooth, surf, tone, turned } from './kit.js';
 import { granite } from './things.js';
 import { HALF, gaugeAt, reading } from './years.js';
 
 const SANS = '"Archivo Variable", system-ui, sans-serif';
 const STACK = -0.72; // the middle of the stack
-const DEEP = { engineer: 1.1, intern: 1.32, college: 1.56, leaf: 2.3 };
+const DEEP = { engineer: 1.1, intern: 1.32, freelance: 1.44, college: 1.56, leaf: 2.3 };
 const REACH = 0.97; // from the beam to the tip
 
 const BLUE = surf(0x2f5cf5, 0.5, 0.33, 0.12, 0.35);
 const ORANGE = surf(0xf2661f, 0.5, 0.33, 0.12, 0.35);
+const GREEN = surf(0x22a56a, 0.5, 0.33, 0.12, 0.35);
 const BLOCK = surf(0xc3c9cd, 0.5, 0.34, 0.1, 0.45);
 const LEAF = surf(0xe6b34a, 0.7, 0.3, 0.05, 0.35);
 
@@ -44,7 +45,7 @@ const words = (c, k, text, x, y, size, { weight = 760, color, style, align = 'le
 
 /** The blocks. `last` is the newest plate, which comes down on its own. */
 function blocks(stack) {
-  const { steps: [job, intern, leaf, college], month, plates } = stack;
+  const { steps: [job, beside, intern, leaf, college], month, plates } = stack;
   const group = new THREE.Group();
   const random = seeded(12);
   const shift = () => (random() - 0.5) * 0.007;
@@ -57,7 +58,9 @@ function blocks(stack) {
   for (const [from, n, half, deep, s] of [[intern.from, 2, HALF.intern, DEEP.intern, ORANGE], [job.from, plates - 1, HALF.engineer, DEEP.engineer, BLUE]]) {
     for (let i = 0; i < n; i++) {
       const c = s.color.clone().multiplyScalar(0.93 + random() * 0.14);
-      m.put(plate(roundShape(half * 2, deep, 0.028), month - 0.005, 0.008, 4), { ...s, color: c }, STACK + shift(), from + (i + 0.5) * month, shift(), -Math.PI / 2);
+      const still = half === HALF.engineer && i === stack.beside; // it sits in its rim
+      const [dx, dz] = [shift(), shift()].map((d) => (still ? 0 : d));
+      m.put(plate(roundShape(half * 2, deep, 0.028), month - 0.005, 0.008, 4), { ...s, color: c }, STACK + dx, from + (i + 0.5) * month, dz, -Math.PI / 2);
     }
   }
   const shape = roundShape(HALF.leaf * 2, DEEP.leaf, 0.12);
@@ -65,10 +68,29 @@ function blocks(stack) {
   hole.absarc(HALF.leaf - 0.15, -DEEP.leaf / 2 + 0.15, 0.055, 0, Math.PI * 2, true);
   shape.holes.push(hole);
   m.put(plate(shape, stack.leaf - 0.002, 0.004, 10), LEAF, STACK, leaf.from + stack.leaf / 2, 0, -Math.PI / 2);
-  group.add(m.mesh());
 
   const last = new THREE.Group();
-  last.add(mesh(new Model().put(plate(roundShape(HALF.engineer * 2, DEEP.engineer, 0.028), month - 0.005, 0.008, 4), { ...BLUE, color: new THREE.Color(0x4b76ff) }, 0, 0, 0, -Math.PI / 2).geometry));
+  const newest = new Model().put(plate(roundShape(HALF.engineer * 2, DEEP.engineer, 0.028), month - 0.005, 0.008, 4), { ...BLUE, color: new THREE.Color(0x4b76ff) }, 0, 0, 0, -Math.PI / 2);
+  // The freelance month: a green rim, in one piece with the blue plate inside it. It comes down with the newest plate if it is that one.
+  const ring = roundShape(HALF.freelance * 2, DEEP.freelance, 0.04);
+  ring.holes.push(roundShape(HALF.engineer * 2 + 0.004, DEEP.engineer + 0.004, 0.03));
+  const rim = plate(ring, month - 0.005, 0.008, 5);
+  const print = engraved(HALF.freelance * 2, month, (c, k, style) => {
+    const ink = { color: '#f2fff8', style };
+    words(c, k, 'HAL', 0.1, month - 0.0105, 0.086, ink);
+    words(c, k, 'NOV 2026', HALF.freelance * 2 - 0.1, month - 0.0105, 0.086, { ...ink, weight: 520, align: 'right' });
+  }, { size: 640 });
+  if (stack.beside === plates - 1) {
+    newest.put(rim, GREEN, 0, 0, 0, -Math.PI / 2);
+    print.position.z = DEEP.freelance / 2 + 0.0015;
+    last.add(print);
+  } else {
+    m.put(rim, GREEN, STACK, beside.from + month / 2, 0, -Math.PI / 2);
+    print.position.set(STACK, beside.from + month / 2, DEEP.freelance / 2 + 0.0015);
+    group.add(print);
+  }
+  group.add(m.mesh());
+  last.add(newest.mesh());
   last.position.set(STACK, stack.top - month / 2, 0);
   group.add(last);
 
@@ -326,12 +348,12 @@ export function createGauge({ environment, small, stack }) {
   let height = stack.top;
   return {
     scene,
-    /** `k` from -1 (coming in) through 0 to 3 (the last step of the list); `middle` is the height in view. */
+    /** `k` from -1 (coming in) through 0 to the last step of the list; `middle` is the height in view. */
     update(k, middle) {
       const at = gaugeAt(k, stack);
       key.position.set(-3.9, middle + 5.2, 7.4);
       key.target.position.set(0, middle, 0);
-      key.angle = 0.3 + 0.12 * smooth(k - 2);
+      key.angle = 0.3 + 0.12 * smooth(k - stack.steps.length + 2);
       tool.group.position.x = STACK + at.x + REACH;
       tool.head.position.y = at.y;
       turn += (at.y - height) * 7;

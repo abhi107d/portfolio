@@ -1,4 +1,5 @@
 // Small working drawings for "More projects". Each one runs only while it is on the screen.
+import { aim, armTo } from './arm.js';
 import { clamp, damp, lerp, smooth } from './kit.js';
 
 const C = { back: '#0a1017', deep: '#121b26', ink: '#eef2f5', soft: '#aebac6', dim: '#6b7889', line: '#263343', blue: '#7c9dff', orange: '#ff8a45', green: '#45d190', red: '#ff6150', brass: '#e3b14a' };
@@ -690,7 +691,7 @@ function arm({ pointer }) {
   let [w, h, now, close, grab] = [0, 0, 0, 0, false];
   const hand = { x: 0, y: 0 };
   const tip = { x: 0, y: 0 };
-  const cube = { x: 0, y: 0, v: 0, held: false };
+  const cube = { x: 0, y: 0, v: 0, held: false, low: 0.5 };
   let ready = false;
   const wide = () => w > 560;
   const size = () => (wide() ? Math.min(h * 0.46, w * 0.26) : Math.min(h * 0.4, w * 0.3));
@@ -700,24 +701,18 @@ function arm({ pointer }) {
   /** Where the cube goes to and comes back from. */
   const spot = (i) => root()[0] + size() * [1.05, 1.68][i];
   /** The window with the picture of the hand. */
-  const webcam = () => (wide() ? [20, 20, w * 0.27, h * 0.56] : [12, 12, w * 0.3, h * 0.42]);
-  /** Two angles that bring the end of the arm to a place it can reach. */
-  function reach(x, y) {
-    const [rx, ry] = root();
-    const L = size();
-    const [dx, dy] = [x - rx, y - ry];
-    const d = clamp(Math.hypot(dx, dy), L * 0.55, L * 1.93);
-    const a = Math.atan2(dy, dx);
-    const bend = Math.acos(clamp((d * d) / (2 * L * L) - 1, -1, 1));
-    return { shoulder: a - bend / 2, elbow: a + bend / 2, x: rx + Math.cos(a) * d, y: ry + Math.sin(a) * d };
-  }
+  const webcam = () => (wide() ? [20, 20, w * 0.27, h * 0.56] : [12, 12, w * 0.3, w * 0.3]);
+  /** The arm, with the point between its fingers at `tip`. The gripper hangs below the wrist. */
+  const pose = () => armTo(tip.x, tip.y, { root: root(), L: size(), drop: side() * 1.7 });
+  /** How high it carries the cube. */
+  const carry = () => root()[1] - size() * 0.42;
   return {
     ahead: 4.2,
     resize(nw, nh) {
       const old = [w, h];
       [w, h] = [nw, nh];
       if (!ready) {
-        Object.assign(hand, { x: spot(0), y: h * 0.4 });
+        Object.assign(hand, { x: spot(0), y: carry() });
         Object.assign(tip, hand);
         Object.assign(cube, { x: spot(0), y: floor() });
         ready = true;
@@ -738,26 +733,31 @@ function arm({ pointer }) {
         const q = (now % 9) / 4.5;
         const u = q % 1;
         const [from, goal] = q >= 1 ? [spot(1), spot(0)] : [spot(0), spot(1)];
-        const [down, up] = [floor() - side() * 0.5, h * 0.4];
-        const x = lerp(cube.held ? from : cube.x, goal, smooth((u - 0.42) / 0.3));
-        const y = u < 0.42 ? lerp(up, down, smooth(u / 0.24) - smooth((u - 0.32) / 0.1)) : lerp(up, down, smooth((u - 0.72) / 0.16) - smooth((u - 0.92) / 0.08));
+        const [down, up] = [floor() - side() * 0.45, carry()];
+        const x = lerp(cube.held ? from : cube.x, goal, smooth((u - 0.42) / 0.26));
+        const y = u < 0.42 ? lerp(up, down, smooth(u / 0.22) - smooth((u - 0.32) / 0.1)) : lerp(up, down, smooth((u - 0.65) / 0.16) - smooth((u - 0.94) / 0.06));
         to = { x, y };
-        grab = u > 0.26 && u < 0.89;
+        // It lets go when the cube stands on the table, not before.
+        grab = u > 0.25 && (u < 0.8 || (grab && cube.held && cube.y < floor() - 0.5));
       } else grab = pointer.down;
       hand.x = damp(hand.x, to.x, auto ? 14 : 22, dt);
       hand.y = damp(hand.y, to.y, auto ? 14 : 22, dt);
       close = damp(close, grab ? 1 : 0, 14, dt);
-      tip.x = damp(tip.x, hand.x, 7, dt);
-      tip.y = damp(tip.y, Math.min(hand.y, floor() - side() * 0.45), 7, dt);
-      const end = reach(tip.x, tip.y);
-      if (!cube.held && close > 0.6 && grab && Math.abs(end.x - cube.x) < side() * 0.75 && Math.abs(end.y - (cube.y - side() / 2)) < side() * 0.9) cube.held = true;
+      const next = aim(hand, tip, cube, side());
+      tip.x = damp(tip.x, next.x, 7, dt);
+      tip.y = damp(tip.y, Math.min(next.y, floor() - side() * 0.45), 7, dt);
+      const end = pose();
+      // `low` is where it holds the cube, measured down to the lower edge.
+      const low = (cube.y - end.y) / side();
+      if (!cube.held && close > 0.6 && grab && Math.abs(end.x - cube.x) < side() * 0.75 && low > 0.2 && low < 1.1) Object.assign(cube, { held: true, low });
       if (cube.held && !grab) {
         cube.held = false;
         cube.v = 0;
       }
       if (cube.held) {
         cube.x = damp(cube.x, end.x, 30, dt);
-        cube.y = Math.min(floor(), end.y + side() / 2);
+        cube.low = Math.min(cube.low, (floor() - end.y) / side());
+        cube.y = end.y + cube.low * side();
       } else if (cube.y < floor()) {
         cube.v += dt * h * 4;
         cube.y = Math.min(floor(), cube.y + cube.v * dt);
@@ -775,8 +775,7 @@ function arm({ pointer }) {
       c.moveTo(0, fl);
       c.lineTo(w, fl);
       stroke(c, 'rgb(238 242 245 / 0.22)', 1.5);
-      const end = reach(tip.x, tip.y);
-      const [ex, ey] = [rx + Math.cos(end.shoulder) * L, ry + Math.sin(end.shoulder) * L];
+      const { shoulder, elbow, joint: [ex, ey], wrist: [gx, gy], y: grip } = pose();
       const s = side();
       c.beginPath();
       c.ellipse(cube.x, fl + 5, s * 0.7, 4, 0, 0, 7);
@@ -810,29 +809,33 @@ function arm({ pointer }) {
       fill(c, shade(c, rx - L * 0.2, 0, rx + L * 0.2, 0, '#596675', '#2a3440'));
       servo(rx, ry, 0);
       const bone = ['#ff9c5c', '#e8692a', '#b84a17'];
-      link(rx, ry, end.shoulder, L, L * 0.15, bone);
-      servo(ex, ey, end.elbow, 0.86);
-      link(ex, ey, end.elbow, L, L * 0.125, bone);
-      for (const [x, y, k] of [[rx, ry, 0.062], [ex, ey, 0.052]]) {
+      link(rx, ry, shoulder, L, L * 0.15, bone);
+      servo(ex, ey, elbow, 0.86);
+      // The servo of the gripper hangs from the wrist and always points down.
+      box(c, gx - s * 0.37, gy - s * 0.2, s * 0.74, s * 0.82, 3);
+      fill(c, shade(c, 0, gy - s * 0.2, 0, gy + s * 0.62, '#3f74e8', '#1c3f95'));
+      link(ex, ey, elbow, L, L * 0.125, bone);
+      for (const [x, y, k] of [[rx, ry, 0.062], [ex, ey, 0.052], [gx, gy, 0.045]]) {
         dot(c, x, y, L * k, '#dfe5ea');
         dot(c, x, y, L * k * 0.4, '#3a4552');
       }
       if (!cube.held) drawCube();
-      // Gripper, always pointing down
-      const open = lerp(s * 0.95, s * 0.5, close);
-      const g = L * 0.05;
-      servo(end.x - L * 0.03, end.y - s * 1.15, 0, 0.62);
+      // Below it a plate with two fingers. Their rubber pads close on the cube.
+      const open = lerp(s * 0.98, s * 0.55, close);
+      const g = s * 0.21;
       for (const d of [-1, 1]) {
         c.beginPath();
-        c.moveTo(end.x + d * s * 0.16, end.y - s * 1.05);
-        c.lineTo(end.x + d * (open + g), end.y - s * 0.62);
-        c.lineTo(end.x + d * (open + g), end.y + s * 0.3);
-        c.lineTo(end.x + d * open, end.y + s * 0.3);
-        c.lineTo(end.x + d * open, end.y - s * 0.5);
-        c.lineTo(end.x, end.y - s * 0.86);
+        for (const [x, y] of [[s * 0.08, -1.02], [open + g, -0.74], [open + g, 0.3], [open, 0.3], [open, -0.55], [s * 0.08, -0.8]]) c.lineTo(gx + d * x, grip + y * s);
+        c.closePath();
         fill(c, d < 0 ? '#c9d1d9' : '#aab5c0');
         stroke(c, 'rgb(0 0 0 / 0.35)', 1);
+        c.fillStyle = '#26313d';
+        c.fillRect(gx + (d < 0 ? -open : open - s * 0.05), grip - s * 0.22, s * 0.05, s * 0.5);
       }
+      box(c, gx - s * 0.44, grip - s * 1.13, s * 0.88, s * 0.2, 2);
+      fill(c, shade(c, 0, grip - s * 1.13, 0, grip - s * 0.93, '#8d99a6', '#566270'));
+      stroke(c, 'rgb(0 0 0 / 0.35)', 1);
+      for (const d of [-1, 1]) dot(c, gx + d * s * 0.24, grip - s * 0.88, s * 0.065, '#3a4552');
       if (cube.held) drawCube();
       function drawCube() {
         box(c, cube.x - s / 2, cube.y - s, s, s, 3);
@@ -871,7 +874,7 @@ function arm({ pointer }) {
       c.restore();
       c.lineCap = 'butt';
       if (wide()) write(c, 'Webcam, with the 21 points', vx, vy + vh + 22, { size: 13 });
-      const hint = pointer.on ? (pointer.touch ? '' : 'Hold the mouse button to close the hand') : pointer.last === 'touch' || w < 480 ? 'Touch here: your finger is the hand' : 'Move the mouse here: it is the hand';
+      const hint = pointer.on ? (pointer.touch ? '' : 'Press and hold to close the hand') : pointer.last === 'touch' || w < 480 ? 'Touch here: your finger is the hand' : 'Move the mouse here: it is the hand';
       write(c, hint, w - 16, 28, { align: 'right', size: wide() ? 14 : 13 });
     },
   };

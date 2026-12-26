@@ -1,7 +1,7 @@
 // What I do with every tool, and which tools each project joins. The names are the ones on the page.
 export const TOOLS = {
   'STM32': 'I write its firmware in C: an encoder board that triggers the cameras, a depth sensor, and the ejectors of the grain sorter.',
-  'Arduino': 'An Arduino Mega moves the gantry of the circuit board inspector: motors, limits, camera trigger and lights.',
+  'Arduino': 'My first firmware for the gantry of the circuit board inspector, and the servos of my college robot arm.',
   'ESP32': 'Small use so far: I connected one to our PC software.',
   'Raspberry Pi': 'The computer inside the smart camera. I bring up new boards and build the system image.',
   'NVIDIA Jetson': 'Runs the smart camera software, and ran my defect models in the internship.',
@@ -47,7 +47,8 @@ export const TOOLS = {
   'SLMP': 'For Mitsubishi PLCs.',
   'EtherNet/IP': 'For the PLC of a five-camera machine that inspects battery terminals.',
   'RS-232, RS-485': 'Serial lines to PLCs, meters and sensors.',
-  'PLCs': 'I map the registers and write small programs for Delta PLCs.',
+  'Delta and INVT PLCs': 'I map the registers and write the programs: a Delta PLC in the grain sorter, an INVT PLC on the gantry of the circuit board inspector.',
+  'Motion control': 'The motion controller of the circuit board inspector is an INVT PLC. Its program came from my Arduino firmware: homing, limits, speed, camera trigger and lights.',
   'Robots': 'I tested the link to a Mitsubishi robot controller, and a pick and place robot takes its position from our software.',
 
   'Debugging': 'I reproduce the fault, follow it through the logs and fix the cause, also on the running machine.',
@@ -63,7 +64,7 @@ export const PROJECTS = [
   {
     name: 'Inspection software',
     line: 'QualViz runs machines that inspect parts on a moving line. I work on all of it, from the camera trigger to the link with the PLC.',
-    uses: list('STM32 | Encoders | Sensors | Camera triggers | I2C, UART, GPIO | Basler Pylon | Aravis, GenICam | OpenCV | Measurement | Text and codes | ONNX Runtime | CUDA | Detection | Classification | Segmentation | C++17 | C | Multithreading | Linux | Qt 5 and 6 | CMake, qmake | Git | Modbus RTU, ASCII, TCP | SLMP | EtherNet/IP | RS-232, RS-485 | PLCs | Robots | Debugging | Log analysis | Root cause analysis | gdb | Simulators'),
+    uses: list('STM32 | Encoders | Sensors | Camera triggers | I2C, UART, GPIO | Basler Pylon | Aravis, GenICam | OpenCV | Measurement | Text and codes | ONNX Runtime | CUDA | Detection | Classification | Segmentation | C++17 | C | Multithreading | Linux | Qt 5 and 6 | CMake, qmake | Git | Modbus RTU, ASCII, TCP | SLMP | EtherNet/IP | RS-232, RS-485 | Delta and INVT PLCs | Robots | Debugging | Log analysis | Root cause analysis | gdb | Simulators'),
   },
   {
     name: 'Smart camera',
@@ -72,8 +73,8 @@ export const PROJECTS = [
   },
   {
     name: 'Circuit boards',
-    line: 'A gantry moves the camera over the board. I wrote the application and the firmware that moves it.',
-    uses: list('Arduino | Camera triggers | Basler Pylon | Aravis, GenICam | OpenCV | Calibration | C++17 | C | Qt 5 and 6 | CMake, qmake | Git | Modbus RTU, ASCII, TCP | PLCs | Debugging'),
+    line: 'A gantry moves the camera over the board. Its motion controller is an INVT PLC. I wrote the application and the program in the PLC.',
+    uses: list('Camera triggers | Basler Pylon | Aravis, GenICam | OpenCV | Calibration | C++17 | Qt 5 and 6 | CMake, qmake | Git | Modbus RTU, ASCII, TCP | Delta and INVT PLCs | Motion control | Debugging'),
   },
   {
     name: '3D scanner',
@@ -83,7 +84,7 @@ export const PROJECTS = [
   {
     name: 'Grain sorter',
     line: 'A camera sees the grain fall, and air nozzles blow out the bad ones. I wrote the program, the PLC logic and the firmware. It is still being tested.',
-    uses: list('STM32 | Line-scan cameras | OpenCV | Calibration | C++17 | C | Qt 5 and 6 | Git | Modbus RTU, ASCII, TCP | PLCs | Debugging'),
+    uses: list('STM32 | Line-scan cameras | OpenCV | Calibration | C++17 | C | Qt 5 and 6 | Git | Modbus RTU, ASCII, TCP | Delta and INVT PLCs | Debugging'),
   },
   {
     name: 'Remote updates',
@@ -92,8 +93,8 @@ export const PROJECTS = [
   },
   {
     name: 'Etching line',
-    line: 'Shows and records a line of 14 tanks. My part was the link to the PLC, a simulator for it and the installer.',
-    uses: list('Python | SQL | PySide6, PyQt6 | Modbus RTU, ASCII, TCP | RS-232, RS-485 | PLCs | Simulators | Automated tests'),
+    line: 'Freelance work for HAL. The program shows and records a line of 14 tanks. My part was the link to the PLC, a simulator for it and the installer.',
+    uses: list('Python | SQL | PySide6, PyQt6 | Modbus RTU, ASCII, TCP | RS-232, RS-485 | Delta and INVT PLCs | Simulators | Automated tests'),
   },
   {
     name: 'Defect models',
