@@ -260,7 +260,7 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 0.9rem; line-height
 .sheet h2 { font-size: clamp(2.4rem, 5vw, 5rem); line-height: 0.96; letter-spacing: -0.03em; }
 .sheet > p { max-width: 74ch; font-size: 1.12rem; }
 
-/* More projects: every card has a small working drawing. */
+/* More projects: every card has a small working scene, and a still picture until it is ready. */
 .cards { margin-top: clamp(10px, 1.6vw, 26px); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(14px, 1.5vw, 24px); }
 .cards li {
   grid-column: span 7; display: grid; grid-template-rows: auto 1fr; overflow: hidden; border-radius: 22px; background: #18202c;
@@ -270,8 +270,11 @@ figcaption { margin-top: 8px; color: var(--soft); font-size: 0.9rem; line-height
 .cards li:nth-child(5) { grid-column: 1 / -1; grid-template: auto / minmax(0, 5fr) minmax(0, 8fr); }
 .cards li:nth-child(5) .screen { order: 1; }
 .cards li[data-wait] { opacity: 0; translate: 0 70px; }
-.screen { height: clamp(260px, 24vw, 370px); background: #0a1017; }
-.screen canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.screen { position: relative; overflow: hidden; height: clamp(260px, 24vw, 370px); background: #0a1017; }
+.screen :is(img, canvas) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.screen img { object-fit: cover; }
+.screen canvas { touch-action: pan-y; animation: develop 0.7s both; }
+@keyframes develop { from { opacity: 0; } }
 [data-demo="laser"] canvas { cursor: crosshair; }
 [data-demo="update"] canvas { cursor: pointer; }
 [data-demo="arm"] canvas { cursor: grab; }

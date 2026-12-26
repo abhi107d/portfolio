@@ -394,38 +394,48 @@
   <div class="cover paper">
     <section class="sheet" id="more" aria-labelledby="more-h">
       <h2 id="more-h">More projects</h2>
-      <p>Five more things I built, as small working drawings. Press the buttons and play with them.</p>
+      <p>Five more things I built, as small working 3D models. <span class="play">Press the buttons and play with them.</span></p>
       <ul class="cards">
         <li data-demo="laser">
-          <div class="screen" role="img" aria-label="A laser line moves over a metal part and builds its height map"></div>
+          <div class="screen" role="img" aria-label="A laser line moves over a metal part and builds its height map">
+            <picture><source media="(max-width: 859px)" srcset="media/more-laser-s.webp"><img src="media/more-laser.webp" alt="" loading="lazy" decoding="async"></picture>
+          </div>
           <div class="words">
             <h3>Laser 3D camera on Linux</h3>
             <p>The maker's software ran only on Windows. I read the camera from Linux over GigE Vision, worked out its data format, and built a C++ and Qt program with a live profile, step measurement and a 3D view.</p>
           </div>
         </li>
         <li data-demo="faults">
-          <div class="screen" role="img" aria-label="Trigger, picture and answer of every part on a timeline, with the faulty ones marked"></div>
+          <div class="screen" role="img" aria-label="A simulated machine sends trigger, picture and answer of every part to a computer; a timeline marks the faulty ones">
+            <picture><source media="(max-width: 859px)" srcset="media/more-faults-s.webp"><img src="media/more-faults.webp" alt="" loading="lazy" decoding="async"></picture>
+          </div>
           <div class="words">
             <h3>A machine that fails on purpose</h3>
             <p>A simulator that plays the PLC, the encoder and the cameras, and can create faults. A log analyser then follows every part and shows where one was lost, so bugs are found before they reach a real machine.</p>
           </div>
         </li>
         <li data-demo="update">
-          <div class="screen" role="img" aria-label="A server sends a new version to the chosen machines; one that crashes goes back to the old version"></div>
+          <div class="screen" role="img" aria-label="A server sends a new version to the chosen machines; one that crashes goes back to the old version">
+            <picture><source media="(max-width: 859px)" srcset="media/more-update-s.webp"><img src="media/more-update.webp" alt="" loading="lazy" decoding="async"></picture>
+          </div>
           <div class="words">
             <h3>Updates for machines in the field</h3>
             <p>A Django server and a GitLab CI/CD pipeline. A new release is built and packaged automatically, sent only to the chosen machines, checked before it is installed, and rolled back if it crashes.</p>
           </div>
         </li>
         <li data-demo="sensors">
-          <div class="screen" role="img" aria-label="Parts pass an eddy current probe and a depth sensor; wrong ones are blown off the belt"></div>
+          <div class="screen" role="img" aria-label="Parts pass an eddy current probe, a camera and a depth sensor; wrong ones are blown off the belt">
+            <picture><source media="(max-width: 859px)" srcset="media/more-sensors-s.webp"><img src="media/more-sensors.webp" alt="" loading="lazy" decoding="async"></picture>
+          </div>
           <div class="words">
             <h3>Sensors beside the camera</h3>
             <p>An eddy current tester checks the material, and a depth sensor on an STM32 measures the height. The software combines both with the camera result before the machine sorts the part.</p>
           </div>
         </li>
         <li data-demo="arm">
-          <div class="screen" role="img" aria-label="A small servo arm follows a drawn hand and picks up a cube"></div>
+          <div class="screen" role="img" aria-label="A small servo arm copies the hand in a laptop's webcam picture and carries a cube">
+            <picture><source media="(max-width: 859px)" srcset="media/more-arm-s.webp"><img src="media/more-arm.webp" alt="" loading="lazy" decoding="async"></picture>
+          </div>
           <div class="words">
             <h3>Robot arm that follows your hand</h3>
             <p>MediaPipe finds 21 points on the hand in the webcam picture, and an Arduino turns them into smooth servo movement. A college project.</p>

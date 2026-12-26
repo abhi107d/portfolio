@@ -34,9 +34,8 @@ try {
 } catch {
   document.body.classList.add('flat');
 }
-if (renderer) start();
+const demos = startDemos(renderer ? start() : undefined);
 playClips();
-startDemos();
 startTools();
 
 function grade(gl) {
@@ -925,6 +924,7 @@ function start() {
       use(held.eye);
       frame(0.001);
     }
+    if (!small) demos.prepare(); // on phones they get ready when the page comes near them
   }
 
   if (params.has('test')) {
@@ -943,6 +943,9 @@ function start() {
       at: (name, k = 0) => {
         const s = sections.find((o) => o.name === name);
         return Math.round(lerp(s.a, s.b, k));
+      },
+      get demos() {
+        return demos;
       },
       get hall() {
         return hall;
@@ -966,4 +969,5 @@ function start() {
       aim: (x, y) => (aim = x == null ? null : { x, y }),
     };
   }
+  return quality;
 }

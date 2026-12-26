@@ -20,7 +20,7 @@ The machines are simulations made for this site. They use no customer data and n
 
 Between the stations and the experience are recordings and screenshots of software I work on (`docs/media/`). They are shown as examples of my work and are not free to reuse.
 
-Five smaller projects are working drawings: a laser scan, a machine simulator with faults you can switch on, an update server, two sensors beside a belt and a robot arm that follows the pointer. At the end, a wiring board shows which tools each project used and what I use every tool for.
+Five smaller projects are small 3D scenes that you can play with: a laser that turns metal parts into height maps, a machine simulator with faults you can switch on, an update server with six machines, two sensors beside a belt, and a servo arm that copies a hand. One hidden canvas draws all five, and only the ones on the screen run. At the end, a wiring board shows which tools each project used and what I use every tool for.
 
 ## Run it
 
@@ -31,10 +31,11 @@ npm test
 npm run build   # writes docs/app.js
 node scripts/glide.mjs 1530x684   # with the server running: scrolls the page and reports any jump of the 3D view
 node scripts/swipe.mjs 390x664    # swipes through the page on a phone and checks that no swipe skips a view
+node scripts/stills.mjs           # makes the still pictures of the smaller projects again
 ```
 
-`docs/` is the published site. The source is in `src/`: `eye.js` and `lens.js` are the camera, `scan.js`, `line.js`, `sort.js`, `robot.js`, `board.js` and `hand.js` are the stations, `vision.js` holds the image processing, `modbus.js` the protocol frames, `pile.js` the physics of the falling parts, `me.js` the portrait (made with `tools/portrait/`), `gauge.js` and `years.js` the experience, `demos.js` the smaller projects, `tools.js`, `tools.data.js` and `wires.js` the wiring board, `light.js` and `picture.js` the lighting, and `main.js` the path through the page.
+`docs/` is the published site. The source is in `src/`: `eye.js` and `lens.js` are the camera, `scan.js`, `line.js`, `sort.js`, `robot.js`, `board.js` and `hand.js` are the stations, `vision.js` holds the image processing, `modbus.js` the protocol frames, `pile.js` the physics of the falling parts, `me.js` the portrait (made with `tools/portrait/`), `gauge.js` and `years.js` the experience, `demos.js` the smaller projects (`studio.js` and `ink.js` draw them, the scenes are `laser.js`, `faults.js`, `update.js`, `sensors.js` and `servo.js`), `tools.js`, `tools.data.js` and `wires.js` the wiring board, `light.js` and `picture.js` the lighting, and `main.js` the path through the page.
 
-The page measures how fast the computer draws and picks its picture quality to match. On phones the models fill the screen and the words come in two steps below them; every swipe moves on by exactly one view, however fast it is (`src/stops.js`). It respects the "reduce motion" setting and falls back to plain text when 3D is not available.
+The page measures how fast the computer draws and picks its picture quality to match. On phones the models fill the screen and the words come in two steps below them; every swipe moves on by exactly one view, however fast it is (`src/stops.js`). It respects the "reduce motion" setting and falls back to text and pictures when 3D is not available.
 
 Fonts: Archivo and Martian Mono, both under the SIL Open Font License.
