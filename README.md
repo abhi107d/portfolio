@@ -30,10 +30,11 @@ npm run dev     # http://localhost:4173
 npm test
 npm run build   # writes docs/app.js
 node scripts/glide.mjs 1530x684   # with the server running: scrolls the page and reports any jump of the 3D view
+node scripts/swipe.mjs 390x664    # swipes through the page on a phone and checks that no swipe skips a view
 ```
 
 `docs/` is the published site. The source is in `src/`: `eye.js` and `lens.js` are the camera, `scan.js`, `line.js`, `sort.js`, `robot.js`, `board.js` and `hand.js` are the stations, `vision.js` holds the image processing, `modbus.js` the protocol frames, `pile.js` the physics of the falling parts, `me.js` the portrait (made with `tools/portrait/`), `gauge.js` and `years.js` the experience, `demos.js` the smaller projects, `tools.js`, `tools.data.js` and `wires.js` the wiring board, `light.js` and `picture.js` the lighting, and `main.js` the path through the page.
 
-The page measures how fast the computer draws and picks its picture quality to match. On phones the models fill the screen and the words come in two steps below them. It respects the "reduce motion" setting and falls back to plain text when 3D is not available.
+The page measures how fast the computer draws and picks its picture quality to match. On phones the models fill the screen and the words come in two steps below them; every swipe moves on by exactly one view, however fast it is (`src/stops.js`). It respects the "reduce motion" setting and falls back to plain text when 3D is not available.
 
 Fonts: Archivo and Martian Mono, both under the SIL Open Font License.

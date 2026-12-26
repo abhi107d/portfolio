@@ -17,6 +17,7 @@ import { RESTS, restOf, stackOf, stepAt } from './years.js';
 import { createMe, towards } from './me.js';
 import { playClips } from './clips.js';
 import { startDemos } from './demos.js';
+import { along, createStops, spread, through } from './stops.js';
 import { startTools } from './tools.js';
 
 const $ = (s) => document.querySelector(s);
@@ -119,15 +120,20 @@ function start() {
   let W = 1;
   let narrow = false; // a phone or a small tablet: the words come in two steps, on the lower edge
   let mobile = false; // ... and it is held upright, so the picture goes above them
+  let paged = false; // a phone with a touch screen: every swipe ends on the next view
+  const touch = matchMedia('(pointer: coarse)');
+  const stops = createStops();
   const holder = $('#avatar');
   const portrait = { size: 0, drawn: 0 };
   const HEAD = 56; // height of the menu
   const NAME = 116; // ... and of the big name, on phones
+  const SHUT = 0.15; // the part of a screen in which the open camera starts to close, before the next section comes
   function measure() {
     W = innerWidth;
     H = innerHeight;
     narrow = W < 860;
     mobile = narrow && H > W * 0.9;
+    paged = touch.matches && (narrow || H < 560);
     // Room for the longest step, so the list keeps its place while its steps open and close.
     const list = jobs[0].el.parentElement;
     const tall = jobs.map((j) => j.more.firstElementChild.scrollHeight);
@@ -153,6 +159,45 @@ function start() {
     portrait.size = holder.offsetWidth;
     stack();
     plan();
+    stops.set(paged ? views() : []);
+  }
+  /**
+   * Every view of the page on a phone, from top to bottom, as the scroll position where it is complete. None of them
+   * depends on the browser's own bars, which come and go while the page scrolls.
+   */
+  function views() {
+    const [room, full] = [stops.room(), stops.full()];
+    const list = [];
+    const add = (name, ...at) => at.forEach((y, i) => list.push({ name: `${name} ${i + 1}`, y }));
+    const box = (el) => {
+      let top = 0;
+      for (let o = el; o; o = o.offsetParent) top += o.offsetTop; // where it is without its entrance
+      return { top, bottom: top + el.offsetHeight };
+    };
+    const scenes = (from, to) => {
+      for (const s of sections.slice(sections.findIndex((o) => o.name === from), sections.findIndex((o) => o.name === to) + 1)) {
+        const h = s.el.offsetHeight;
+        if (s.name === 'top' || s.name === 'contact') add(s.name, s.a);
+        else if (s.name === 'experience') add(s.name, ...RESTS.map((_, i) => s.a + (h - (room + full) / 2) * [0.01, restOf(1), restOf(2), restOf(3), 0.99][i]));
+        else add(s.name, ...spread(s.a, s.a + h - full * (s.name === 'eye' ? 1 + SHUT : 1), room * 1.25)); // the words, then what to try
+      }
+    };
+    scenes('top', 'hand');
+    add('work', box(covers[0]).top);
+    deck.forEach((c, i) => {
+      const end = c.top - c.stick;
+      add(`case ${i + 1}`, ...(c.stick < 8 ? spread(c.top - c.line, end, room) : [end])); // a card taller than the screen is two views
+    });
+    scenes('experience', 'experience');
+    const rows = new Map(); // cards side by side are one view
+    for (const { top, bottom } of $$('.cards li').map(box)) rows.set(top, Math.max(bottom, rows.get(top) ?? 0));
+    const [first, ...others] = [...rows].map(([top, bottom]) => ({ top, bottom }));
+    add('more', Math.min(Math.max(box($('#more-h')).top - 64, first.bottom + 14 - room), first.top - 14));
+    others.forEach((b, i) => add(`more ${i + 2}`, ...through(b.top, b.bottom, room)));
+    const map = box($('.map'));
+    add('tools', ...along($$('.node').map(box), box($('#tools-h')).top - 64, map.bottom + 20 - room, room, HEAD + $('.picks').offsetHeight));
+    scenes('contact', 'contact');
+    return list;
   }
   /** The first view sits between the words on the left and the portrait on the right; on narrow screens both are left. */
   const heroShift = () => (W < 1280 ? 0.15 : 0.02);
@@ -177,7 +222,7 @@ function start() {
     inside[3] = 2.1;
     const flight = view('scan', 1);
     const core = [...scan.core.toArray(), ...scan.core.toArray()];
-    const close = at.eye.b - H * 0.3; // the camera starts to go back together
+    const close = at.eye.b - H * (paged ? SHUT : 0.3); // the camera starts to go back together
     at.eye.last = close;
     const early = H * 0.13; // between two stations the walk starts a little before the words are gone
     const hall = [[between('scan', 'line', 0.5), from(view('line', 0), [1.6, 1.7, -3.2])]];
@@ -528,12 +573,14 @@ function start() {
     pile.style.removeProperty('--tall');
     if (!narrow) pile.style.setProperty('--tall', `${Math.max(...deck.map((c) => c.el.offsetHeight))}px`);
     const gap = parseFloat(getComputedStyle(pile).rowGap);
+    const room = paged ? stops.room() : H;
     let y = pile.getBoundingClientRect().top + scrollY;
     deck.forEach((c, i) => {
       const tall = c.el.offsetHeight;
       c.top = y;
       c.line = base + i * step;
-      c.el.style.setProperty('--stick', `${Math.min(c.line, H - tall - 14)}px`);
+      c.stick = Math.min(c.line, room - tall - 14);
+      c.el.style.setProperty('--stick', `${c.stick}px`);
       y += tall + gap;
     });
   }
@@ -816,6 +863,7 @@ function start() {
   let lost = false;
   canvas.addEventListener('webglcontextlost', () => {
     lost = true;
+    stops.off();
     document.body.classList.add('flat');
     for (const s of sections) s.panel.removeAttribute('style');
   });
@@ -883,6 +931,7 @@ function start() {
     // Hooks for the automated checks: advance time without waiting for it.
     window.site = {
       run(seconds, to = scrollY) {
+        stops.off();
         scrollTo({ top: to, behavior: 'instant' });
         roll.set(to);
         leap.set(0);
@@ -897,6 +946,9 @@ function start() {
       },
       get hall() {
         return hall;
+      },
+      get stops() {
+        return stops.list;
       },
       camera,
       pose,

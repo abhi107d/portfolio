@@ -94,6 +94,11 @@ header nav { display: flex; gap: clamp(16px, 2.4vw, 36px); }
 [data-still="true"] #motion .pause { display: none; }
 
 main { position: relative; pointer-events: none; }
+/* Phones: a swipe moves on by one view, however fast it is. stops.js puts a mark in the page for every view. */
+.stops { scroll-snap-type: y mandatory; }
+#stops { position: absolute; top: 0; left: 0; width: 1px; height: 100vh; height: 100svh; pointer-events: none; }
+#stops b { position: absolute; width: 1px; height: 100vh; height: 100lvh; }
+#stops i { position: absolute; width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; }
 .stage { height: 215vh; height: 215svh; }
 #top { height: 135vh; height: 135svh; }
 .long { height: 365vh !important; height: 365svh !important; }
@@ -412,6 +417,32 @@ body[data-still="true"] .pulse { display: none; }
   .end { gap: 14px; }
   .end h2 { font-size: 2.5rem; }
 }
+/* With a touch screen every view is one swipe, so the way between two views is about as long as the screen. */
+@media (max-width: 859px) and (pointer: coarse) {
+  .stage { height: 200vh; height: 200svh; }
+  #top { height: 106vh; height: 106svh; }
+  .long { height: 215vh !important; height: 215svh !important; }
+  .open { min-height: 92vh; min-height: 92svh; padding-block: 60px; align-content: center; }
+  .paper { padding-block: 64px; }
+  .deck { gap: 16vh; gap: 16svh; }
+  /* A card fits on the screen with the browser's bars. */
+  .case { padding: clamp(16px, 3.4svh, 30px) 18px clamp(14px, 2.6svh, 22px); gap: clamp(12px, 2.2svh, 20px); font-size: clamp(0.82rem, 2.2svh, 0.97rem); }
+  .case h3 { font-size: clamp(1.35rem, 3.4svh, 1.7rem); }
+  .case::after { top: clamp(18px, 3.6svh, 32px); }
+  .case figcaption { font-size: 0.93em; }
+  .case figure :is(video, img) { max-height: 24svh; object-fit: cover; }
+  .case .many figure:not(.big) :is(video, img) { max-height: 14svh; }
+  /* The one with most to say is two views: the words, then the screens at full width. */
+  .case:has(.points) .about { min-height: 78svh; }
+  .case:has(.points) .pics { grid-template-columns: minmax(0, 1fr); min-height: 78svh; align-content: space-evenly; }
+  .case:has(.points) .many figure :is(video, img) { max-height: 21svh; object-position: 0 0; }
+  .sheet { gap: 12px; }
+  .sheet > p { font-size: 1rem; }
+  .cards { margin-top: 4px; }
+  .cards li, .cards li:nth-child(n) { min-height: 77svh; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .cards li:first-child { min-height: calc(100svh - 188px); } /* with the heading above it */
+  .cards .screen, .cards [data-demo="arm"] .screen { height: auto; min-height: 220px; }
+}
 @media (max-width: 385px) {
   header { gap: 10px; font-size: 0.86rem; }
   header nav { gap: 11px; }
@@ -509,4 +540,18 @@ body[data-still="true"] .pulse { display: none; }
   .picks { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--edge)); padding: 3px var(--edge); }
   .picks::-webkit-scrollbar { display: none; }
   .told { font-size: 1rem; line-height: 1.45; }
+}
+/* On a phone the board is as low as it can be, and only the row of projects stays in sight. */
+@media (max-width: 859px) and (pointer: coarse) {
+  .bench { gap: 12px; }
+  .choose { display: contents; }
+  .picks { position: sticky; z-index: 3; top: 56px; padding-block: 10px; background: var(--paper); box-shadow: 0 10px 12px -6px var(--paper); transition: top 0.3s; }
+  .sheeted.down .picks { top: 0; }
+  .picks button { font-size: 0.92rem; padding: 7px 12px; }
+  .told { font-size: 0.94rem; }
+  .map { gap: 10px; padding: 12px 10px 12px 38px; }
+  .node h3 { padding: 6px 10px; font-size: 0.94rem; }
+  .node h3 svg { width: 18px; height: 18px; }
+  .node ul, .node[data-node="testing"] ul { gap: 5px; padding: 8px; }
+  .node li button { font-size: 0.85rem; padding: 4px 9px; }
 }
