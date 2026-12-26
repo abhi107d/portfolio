@@ -313,6 +313,8 @@ export function createStops() {
       else settle();
     },
     to,
+    /** The swipe made before this file had arrived (see index.html). */
+    by: (steps) => list.length && go(here() + steps),
     /** Scroll freely from now on. */
     off() {
       off = true;

@@ -27,12 +27,14 @@ export async function visit(size, query, work) {
     await new Promise((r) => (ws.onopen = r));
     let id = 0;
     const open = new Map();
+    const heard = new Map();
     ws.onmessage = ({ data }) => {
       const m = JSON.parse(data);
       if (m.id) open.get(m.id)(m.result ?? m.error);
       else if (m.method === 'Runtime.exceptionThrown') console.log('EXCEPTION', m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
       else if (m.method === 'Log.entryAdded') console.log('LOG', m.params.entry.level, m.params.entry.text, m.params.entry.url ?? '');
       else if (m.method === 'Runtime.consoleAPICalled') console.log('CONSOLE', m.params.type, m.params.args.map((a) => a.value ?? a.description).join(' '));
+      else heard.get(m.method)?.(m.params);
     };
     const send = (method, params = {}) => new Promise((r) => (open.set(++id, r), ws.send(JSON.stringify({ id, method, params }))));
     const run = async (expression) => {
@@ -47,7 +49,7 @@ export async function visit(size, query, work) {
     if (process.env.CALM) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await send('Page.navigate', { url: `${process.env.SITE ?? 'http://localhost:4173/'}${query}` });
     await wait(500);
-    await work({ send, run, width, height, phone });
+    await work({ send, run, width, height, phone, on: (method, fn) => heard.set(method, fn) });
     await send('Browser.close');
   } finally {
     await wait(500);

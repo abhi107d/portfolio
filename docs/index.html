@@ -14,11 +14,52 @@
 <meta property="og:image" content="https://abhi107d.github.io/portfolio/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>
+// A phone shows the page before app.js, which counts the swipes, has arrived. Until then the page stands still and
+// keeps the last swipe: app.js calls early() and gets it.
+if (matchMedia('(pointer: coarse) and (max-width: 859.9px), (pointer: coarse) and (max-height: 559.9px)').matches) (function (root) {
+  var from = null, moved = 0, steps = 0, turned = -1e9, next;
+  function hear(e) {
+    if (e.type === 'touchstart') {
+      from = e.touches.length > 1 ? null : e.touches[0].clientY; // two fingers zoom
+      moved = 0;
+    } else if (e.type === 'wheel') {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      steps = Math.sign(e.deltaY);
+      turned = performance.now();
+    } else if (from !== null) {
+      if (e.type === 'touchmove') {
+        if (e.cancelable) e.preventDefault();
+        moved = from - e.touches[0].clientY;
+      } else {
+        if (e.type === 'touchend' && Math.abs(moved) > 24) steps = Math.sign(moved);
+        from = null;
+        if (next) next();
+      }
+    }
+  }
+  function listen(change) {
+    ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'wheel'].forEach(function (name) { change(name, hear, { passive: false }); });
+    root.style.touchAction = change === addEventListener ? 'pinch-zoom' : '';
+  }
+  listen(addEventListener);
+  window.early = function (go) {
+    next = function () {
+      listen(removeEventListener);
+      window.early = next = null;
+      if (go && steps && performance.now() - turned > 200) go(steps); // a touchpad that is still sending begins anew
+    };
+    if (from === null) next(); // else when the finger is lifted
+  };
+  setTimeout(function () { if (window.early && !next) early(); }, 10000); // app.js never came: scroll freely
+})(document.documentElement);
+</script>
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=7192c847">
-<link rel="modulepreload" href="app.js?v=45e5589c">
-<link rel="modulepreload" href="chunk-35WM2UQ4.js">
-<link rel="modulepreload" href="main-TLG3NTD5.js" fetchpriority="low">
+<link rel="modulepreload" href="app.js?v=f48803f2">
+<link rel="modulepreload" href="chunk-OUPFGELR.js">
+<link rel="modulepreload" href="main-4GVFR3JQ.js" fetchpriority="low">
 </head>
 <body data-place="top">
 <a class="skip" href="#work">Skip to projects</a>
@@ -497,6 +538,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="app.js?v=45e5589c"></script>
+<script type="module" src="app.js?v=f48803f2" onerror="window.early&&early()"></script>
 </body>
 </html>
