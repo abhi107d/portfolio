@@ -1,6 +1,7 @@
 // "More projects": five small working scenes. Each one runs only while it is on the screen, and shows a still
 // picture until it is ready, or for good where 3D does not work.
 import { clamp } from './kit.js';
+import { rest } from './rest.js';
 import { createStudio } from './studio.js';
 import { createLaser } from './laser.js';
 import { createFaults } from './faults.js';
@@ -27,8 +28,6 @@ export function startDemos(quality) {
   let last = 0;
   let gear = 0;
   let soon = false; // the cards are nearly in view
-  let moved = 0; // when the page moved last
-  addEventListener('scroll', () => (moved = performance.now()), { passive: true });
   const wake = () => {
     if (!queued && studio) queued = requestAnimationFrame(tick);
   };
@@ -101,6 +100,7 @@ export function startDemos(quality) {
     d.c = canvas.getContext('2d');
     canvas.setAttribute('aria-hidden', 'true');
     const move = (e) => {
+      if (document.documentElement.classList.contains('swiping')) return; // this finger moves the page
       const r = canvas.getBoundingClientRect();
       Object.assign(d.pointer, { x: e.clientX - r.left, y: e.clientY - r.top, on: true, touch: e.pointerType !== 'mouse', last: e.pointerType });
       d.play = Math.max(d.play, 1.5);
@@ -119,12 +119,7 @@ export function startDemos(quality) {
     for (const name of ['pointerleave', 'pointercancel']) canvas.addEventListener(name, () => Object.assign(d.pointer, { on: false, down: false }));
   }
 
-  const later = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 200));
-  /** The next good moment for work that stops the page for a tenth of a second: not while it is moving. */
-  const idle = async () => {
-    await new Promise((done) => later(done, { timeout: 900 }));
-    while (!soon && performance.now() - moved < 350) await new Promise((done) => setTimeout(done, 150));
-  };
+  const idle = () => rest(soon ? 120 : 400);
   let begun = null;
   let busy = true; // still building
   /** Build the scenes one after the other, between two frames, the one in view first. */
@@ -139,12 +134,12 @@ export function startDemos(quality) {
         studio = null;
         give();
       });
-      const rest = [...all];
-      while (rest.length) {
+      const left = [...all];
+      while (left.length) {
         await idle();
         if (lost) return;
-        const i = Math.max(0, rest.findIndex((d) => d.seen));
-        const [d] = rest.splice(i, 1);
+        const i = Math.max(0, left.findIndex((d) => d.seen));
+        const [d] = left.splice(i, 1);
         const run = d.plan.make(studio);
         await idle();
         if (lost) return;

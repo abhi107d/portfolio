@@ -94,11 +94,12 @@ header nav { display: flex; gap: clamp(16px, 2.4vw, 36px); }
 [data-still="true"] #motion .pause { display: none; }
 
 main { position: relative; pointer-events: none; }
-/* Phones: a swipe moves on by one view, however fast it is. stops.js puts a mark in the page for every view. */
-.stops { scroll-snap-type: y mandatory; }
+/* Phones: one swipe moves the page by one view. stops.js does that, so the browser leaves every swipe up or down to it. */
+.stops { touch-action: pinch-zoom; }
+.stops .picks { touch-action: pan-x pinch-zoom; }
+.zoomed, .zoomed .picks, .zoomed canvas, .zoomed #scene { touch-action: auto; }
 #stops { position: absolute; top: 0; left: 0; width: 1px; height: 100vh; height: 100svh; pointer-events: none; }
 #stops b { position: absolute; width: 1px; height: 100vh; height: 100lvh; }
-#stops i { position: absolute; width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; }
 .stage { height: 215vh; height: 215svh; }
 #top { height: 135vh; height: 135svh; }
 .long { height: 365vh !important; height: 365svh !important; }
@@ -230,6 +231,9 @@ figure { margin: 0; }
 figure :is(video, img) { display: block; width: 100%; height: auto; border-radius: 8px; background: #10141b; box-shadow: 0 0 0 1px var(--line); }
 figcaption { margin-top: 8px; color: var(--soft); font-size: 0.9rem; line-height: 1.4; }
 .view video { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Clips without buttons: a mark on one that stands still. */
+.stops :has(> video) { position: relative; }
+.stops :has(> video[data-off])::after { content: ""; position: absolute; left: 10px; top: 10px; width: 36px; height: 36px; border-radius: 50%; background: #0a0e14c7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5v11l8.5-5.5z' fill='%23fff'/%3E%3C/svg%3E") center / 24px no-repeat; box-shadow: 0 0 0 1px #ffffff2e; pointer-events: none; }
 
 /* Experience: the list beside the height gauge. The step being measured is open. */
 .jobs { width: 100%; display: grid; align-content: start; min-height: var(--most, 0); }

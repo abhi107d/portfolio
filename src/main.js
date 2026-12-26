@@ -5,7 +5,7 @@ import { createPicture } from './picture.js';
 import { createHall } from './hall.js';
 import { track } from './path.js';
 import { hex } from './modbus.js';
-import { createScan } from './scan.js';
+import { CORE, createScan } from './scan.js';
 import { createEye, fStop, TAGS } from './eye.js';
 import { createLine, DEFECTS, SPEC } from './line.js';
 import { createSort } from './sort.js';
@@ -15,10 +15,9 @@ import { createHand } from './hand.js';
 import { createGauge } from './gauge.js';
 import { RESTS, restOf, stackOf, stepAt } from './years.js';
 import { createMe, towards } from './me.js';
-import { playClips } from './clips.js';
 import { startDemos } from './demos.js';
-import { along, createStops, spread, through } from './stops.js';
-import { startTools } from './tools.js';
+import { rest } from './rest.js';
+import { H, NAME, SHUT, W, covers, deck, jobs, measure, measured, mobile, narrow, paged, plain, sections, stops } from './layout.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -32,11 +31,9 @@ try {
   if (params.has('nogl')) throw new Error('3D turned off');
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance' });
 } catch {
-  document.body.classList.add('flat');
+  plain();
 }
 const demos = startDemos(renderer ? start() : undefined);
-playClips();
-startTools();
 
 function grade(gl) {
   const info = gl.getExtension('WEBGL_debug_renderer_info');
@@ -54,16 +51,16 @@ function start() {
   renderer.localClippingEnabled = true;
   renderer.info.autoReset = false;
   const picture = createPicture(renderer, { quality });
-  const environment = hallLight(renderer);
+  let environment = null;
+  /** The light of the hall, as the machines mirror it. */
+  const light = () => (environment ??= hallLight(renderer));
 
   const FOV = 34;
   const CLOSE = 24; // the VizBot camera is seen from further away, so it keeps its true proportions
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.25, 80);
-  const scan = createScan({ renderer, environment, small });
   const eye = createEye({ renderer, small });
   const years = stackOf();
-  let gauge = null; // both are built after the first picture is up
-  let hall = null;
+  let [scan, hall, gauge] = [null, null, null]; // built after the first picture is up, see `prepare`
 
   // Where the camera stands ----------------------------------------------------
   // [position, target] at the start and end of each section, relative to its station.
@@ -108,96 +105,14 @@ function start() {
       ],
     },
   };
-  const sections = $$('[data-view]').map((el) => ({
-    el, name: el.dataset.view, panel: el.querySelector('.panel'), seen: 1, a: 0, b: 0,
-    pages: !!el.querySelector('.show'), // on phones its words come in two steps
-    covered: !!el.nextElementSibling?.matches('.cover'), // the plain part of the page slides over it
-  }));
-  const covers = $$('.cover');
-  const jobs = $$('.jobs li').map((el) => ({ el, more: el.querySelector('.more') }));
-  let H = 1;
-  let W = 1;
-  let narrow = false; // a phone or a small tablet: the words come in two steps, on the lower edge
-  let mobile = false; // ... and it is held upright, so the picture goes above them
-  let paged = false; // a phone with a touch screen: every swipe ends on the next view
-  const touch = matchMedia('(pointer: coarse)');
-  const stops = createStops();
   const holder = $('#avatar');
   const portrait = { size: 0, drawn: 0 };
-  const HEAD = 56; // height of the menu
-  const NAME = 116; // ... and of the big name, on phones
-  const SHUT = 0.15; // the part of a screen in which the open camera starts to close, before the next section comes
-  function measure() {
-    W = innerWidth;
-    H = innerHeight;
-    narrow = W < 860;
-    mobile = narrow && H > W * 0.9;
-    paged = touch.matches && (narrow || H < 560);
-    // Room for the longest step, so the list keeps its place while its steps open and close.
-    const list = jobs[0].el.parentElement;
-    const tall = jobs.map((j) => j.more.firstElementChild.scrollHeight);
-    if (narrow) list.style.removeProperty('--most');
-    else list.style.setProperty('--most', `${jobs.reduce((sum, j) => sum + j.el.offsetHeight - j.more.offsetHeight, 0) + Math.max(...tall)}px`);
-    for (const s of sections) {
-      s.a = s.el.getBoundingClientRect().top + scrollY;
-      s.b = Math.max(s.a, s.a + s.el.offsetHeight - H);
-      // On phones the text lies on the lower edge; `free` is the share of the screen above it.
-      const first = Math.min(...[...s.panel.children].map((el) => el.offsetTop));
-      s.text = s.panel.offsetHeight - first;
-      s.free = mobile ? clamp(first / H, 0.35, 1) : 1;
-      s.panel.style.setProperty('--text', `${s.text}px`);
-      const top = s.name === 'top' || s.name === 'contact' ? NAME : HEAD;
-      s.high = mobile ? 0.5 - (s.free + top / H) / 2 : s.name === 'top' ? -0.03 : 0;
-    }
-    const last = sections.at(-1);
-    const end = document.body.offsetHeight - H; // not scrollHeight: words that are still to rise make that too long
-    last.a = Math.min(last.a, end - 1);
-    last.b = end;
+  measured(() => {
     const { free, high } = sections[0];
     eye.fitName({ distance: stand(EYE.top[0], 'top', free), fov: CLOSE, aspect: W / H, height: H, top: 74, margin: mobile ? 0.05 : 0.034, high, shift: mobile ? 0 : heroShift() });
     portrait.size = holder.offsetWidth;
-    stack();
     plan();
-    stops.set(paged ? views() : []);
-  }
-  /**
-   * Every view of the page on a phone, from top to bottom, as the scroll position where it is complete. None of them
-   * depends on the browser's own bars, which come and go while the page scrolls.
-   */
-  function views() {
-    const [room, full] = [stops.room(), stops.full()];
-    const list = [];
-    const add = (name, ...at) => at.forEach((y, i) => list.push({ name: `${name} ${i + 1}`, y }));
-    const box = (el) => {
-      let top = 0;
-      for (let o = el; o; o = o.offsetParent) top += o.offsetTop; // where it is without its entrance
-      return { top, bottom: top + el.offsetHeight };
-    };
-    const scenes = (from, to) => {
-      for (const s of sections.slice(sections.findIndex((o) => o.name === from), sections.findIndex((o) => o.name === to) + 1)) {
-        const h = s.el.offsetHeight;
-        if (s.name === 'top' || s.name === 'contact') add(s.name, s.a);
-        else if (s.name === 'experience') add(s.name, ...RESTS.map((_, i) => s.a + (h - (room + full) / 2) * [0.01, restOf(1), restOf(2), restOf(3), 0.99][i]));
-        else add(s.name, ...spread(s.a, s.a + h - full * (s.name === 'eye' ? 1 + SHUT : 1), room * 1.25)); // the words, then what to try
-      }
-    };
-    scenes('top', 'hand');
-    add('work', box(covers[0]).top);
-    deck.forEach((c, i) => {
-      const end = c.top - c.stick;
-      add(`case ${i + 1}`, ...(c.stick < 8 ? spread(c.top - c.line, end, room) : [end])); // a card taller than the screen is two views
-    });
-    scenes('experience', 'experience');
-    const rows = new Map(); // cards side by side are one view
-    for (const { top, bottom } of $$('.cards li').map(box)) rows.set(top, Math.max(bottom, rows.get(top) ?? 0));
-    const [first, ...others] = [...rows].map(([top, bottom]) => ({ top, bottom }));
-    add('more', Math.min(Math.max(box($('#more-h')).top - 64, first.bottom + 14 - room), first.top - 14));
-    others.forEach((b, i) => add(`more ${i + 2}`, ...through(b.top, b.bottom, room)));
-    const map = box($('.map'));
-    add('tools', ...along($$('.node').map(box), box($('#tools-h')).top - 64, map.bottom + 20 - room, room, HEAD + $('.picks').offsetHeight));
-    scenes('contact', 'contact');
-    return list;
-  }
+  });
   /** The first view sits between the words on the left and the portrait on the right; on narrow screens both are left. */
   const heroShift = () => (W < 1280 ? 0.15 : 0.02);
   /** Distance at which the inspection camera fits its part of the screen. */
@@ -220,7 +135,7 @@ function start() {
     const inside = turn(shut, 'eye', at.eye.free, 0, 0.25);
     inside[3] = 2.1;
     const flight = view('scan', 1);
-    const core = [...scan.core.toArray(), ...scan.core.toArray()];
+    const core = [...CORE, ...CORE];
     const close = at.eye.b - H * (paged ? SHUT : 0.3); // the camera starts to go back together
     at.eye.last = close;
     const early = H * 0.13; // between two stations the walk starts a little before the words are gone
@@ -553,6 +468,8 @@ function start() {
   // Frame loop --------------------------------------------------------------------------
   let place = 'top';
   let was = scrollY;
+  const ready = new Set(['eye']); // scenes that can be drawn
+  const shown = { eye: 1, scan: 0, hall: 0, gauge: 0 }; // a scene that was waited for comes out of the dark
   const marks = $$('#ruler a');
   let marked = '';
   const sheets = $$('.sheet');
@@ -563,25 +480,6 @@ function start() {
     if (now === marked) return;
     marked = now;
     for (const a of marks) a.toggleAttribute('data-here', a.hash === `#${now}`);
-  }
-  const deck = $$('.case').map((el) => ({ el }));
-  /** The project cards stop below one another, like a deck. A card taller than the screen stops when its end is in view. */
-  function stack() {
-    const [base, step] = narrow ? [54, 7] : [62, 10];
-    const pile = deck[0].el.parentElement;
-    pile.style.removeProperty('--tall');
-    if (!narrow) pile.style.setProperty('--tall', `${Math.max(...deck.map((c) => c.el.offsetHeight))}px`);
-    const gap = parseFloat(getComputedStyle(pile).rowGap);
-    const room = paged ? stops.room() : H;
-    let y = pile.getBoundingClientRect().top + scrollY;
-    deck.forEach((c, i) => {
-      const tall = c.el.offsetHeight;
-      c.top = y;
-      c.line = base + i * step;
-      c.stick = Math.min(c.line, room - tall - 14);
-      c.el.style.setProperty('--stick', `${c.stick}px`);
-      y += tall + gap;
-    });
   }
   /** How far each card has come in, and how many lie on top of it. */
   function deal() {
@@ -638,7 +536,7 @@ function start() {
     hall?.room.resize(canvas.width, canvas.height);
     picture.finish.uShade.value = GEARS[gear][2];
     camera.aspect = W / H;
-    scan.setPointScale(canvas.height);
+    scan?.setPointScale(canvas.height);
   }
   function resize() {
     measure();
@@ -683,14 +581,15 @@ function start() {
       least = Math.min(least, performance.now() - t);
     }
     warm = Math.max(warm, 2);
-    if (!timed) return;
-    const now = GEARS[gear][0];
-    const n = GEARS.findIndex(([size]) => least * (size / now) ** 2 <= 14.5);
-    held[sceneOf(name)] = n < 0 ? GEARS.length - 1 : n;
+    if (timed) {
+      const now = GEARS[gear][0];
+      const n = GEARS.findIndex(([size]) => least * (size / now) ** 2 <= 14.5);
+      held[sceneOf(name)] = n < 0 ? GEARS.length - 1 : n;
+    }
+    use(held[drawn]);
+    frame(0.001);
   }
-  addEventListener('resize', resize);
-  if (document.fonts) document.fonts.ready.then(measure);
-  new ResizeObserver(measure).observe(document.body);
+  addEventListener('resize', fit);
 
   const up = new THREE.Vector3(0, 1, 0);
   const boom = new THREE.Vector3();
@@ -699,15 +598,14 @@ function start() {
     const dark = follow(dt);
     const p = poseAt(Math.abs(scrollY - roll.value) < 0.3 ? scrollY : roll.value);
     fade(scrollY);
-    if (p.scene === 'hall' && !hall) build();
-    if (p.scene === 'gauge') measureYears();
     if (place !== p.place || !document.body.style.length) document.body.style.setProperty('--text', `${sections.find((s) => s.name === p.place).text}px`);
     place = p.place;
     document.body.dataset.place = place;
-    veil.style.opacity = Math.max(p.veil, dark);
+    if (ready.has(p.scene)) shown[p.scene] = Math.min(1, shown[p.scene] + dt * 2.2);
+    veil.style.opacity = Math.max(p.veil, dark, 1 - smooth(shown[p.scene]));
     const step = paused ? 0 : dt;
     clock += step;
-    const free = calm.matches || narrow ? 0 : place === 'robot' && hall.robot.manual ? 0.25 : 1;
+    const free = calm.matches || narrow ? 0 : place === 'robot' && hall?.robot.manual ? 0.25 : 1;
     look.x.step(dt, (aim?.x ?? 0) * free);
     look.y.step(dt, (aim?.y ?? 0) * free);
 
@@ -735,7 +633,7 @@ function start() {
     if (p.scene === 'gauge') open(stepOn(p.year));
     if (p.scene !== 'eye') $('#parts').style.visibility = '';
     if (!over && covered.top < H && covered.bottom > 0) deal();
-    if (covered.top <= 0 && covered.bottom >= H) return;
+    if ((covered.top <= 0 && covered.bottom >= H) || !ready.has(p.scene)) return;
     draw(p, step);
     if (p.scene === 'eye') label3d(p);
   }
@@ -828,7 +726,6 @@ function start() {
     me = made;
   }
 
-  const measureYears = () => (gauge ??= createGauge({ environment, small, stack: years }));
   /** The step of the list that is being measured. */
   const stepOn = (year) => clamp(Math.round(year), 0, jobs.length - 1);
   let opened = 0;
@@ -842,6 +739,7 @@ function start() {
     b.type = 'button';
     b.append(...el.querySelector('h3').childNodes);
     b.addEventListener('click', () => {
+      if (stops.to(`experience ${i + 1}`)) return;
       const s = sections.find((o) => o.name === 'experience');
       scrollTo({ top: lerp(s.a, s.b, restOf(i)), behavior: calm.matches ? 'auto' : 'smooth' });
     });
@@ -849,7 +747,6 @@ function start() {
   });
 
   function build() {
-    if (hall) return;
     hall = buildHall();
     hall.room.resize(canvas.width, canvas.height);
     warm = 60;
@@ -862,9 +759,7 @@ function start() {
   let lost = false;
   canvas.addEventListener('webglcontextlost', () => {
     lost = true;
-    stops.off();
-    document.body.classList.add('flat');
-    for (const s of sections) s.panel.removeAttribute('style');
+    plain();
   });
 
   let last = performance.now();
@@ -897,40 +792,59 @@ function start() {
     frame(0.016);
     document.body.classList.add('ready');
     requestAnimationFrame(loop);
-    prepare();
+    prepare().catch((e) => {
+      console.error(e);
+      lost = true;
+      plain();
+    });
   });
-  // Build the hall once the first picture is up, then prepare one section after the other, between two frames.
-  const later = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 250));
-  const idle = () => new Promise((done) => later(done, { timeout: 1200 }));
+
+  // What is still to be built for each scene, in short steps: the page cannot move while one of them runs.
+  const todo = {
+    scan: [light, () => (scan = createScan({ renderer, environment, small })).setPointScale(canvas.height)],
+    hall: [light, ...Object.keys(MAKE).map((name) => () => make(name)), build],
+    gauge: [light, () => (gauge = createGauge({ environment, small, stack: years }))],
+  };
+  function take(name) {
+    todo[name].shift()();
+    if (todo[name].length) return;
+    delete todo[name];
+    compile({ scan, hall, gauge }[name].scene).then(async () => {
+      if (drawn !== name) shown[name] = 1;
+      else if (paged) await rest(120);
+      ready.add(name);
+    });
+  }
+  /** Nothing may hold up a swipe. Where the page scrolls freely, an empty scene would be worse than a short stop. */
+  const missing = () => !paged && !!todo[drawn];
+  /** Get the other scenes ready from top to bottom, but first the one the page has come to. */
   async function prepare() {
-    await idle();
-    meet().catch(() => {});
-    await idle();
-    eye.photograph(sharp, soft);
-    for (const name of Object.keys(MAKE)) {
-      await idle();
-      make(name);
+    const first = [() => meet().catch(() => {}), () => eye.photograph(sharp, soft)];
+    const places = ['eye', 'scan', ...Object.keys(X), 'experience', 'contact'];
+    while (!lost && (first.length || places.length || Object.keys(todo).length)) {
+      await rest(paged && todo[drawn] ? 120 : 400, missing);
+      if (todo[drawn]) take(drawn);
+      else if (first.length) first.shift()();
+      else if (places.length && ready.has(sceneOf(places[0]))) rehearse(places.shift());
+      else if (Object.keys(todo).length) take(Object.keys(todo)[0]);
+      else await wait(100);
     }
-    build();
-    await idle();
-    measureYears();
-    await compile(scan.scene, hall.scene, gauge.scene);
-    const load = ['eye', 'scan', 'line', 'sort', 'robot', 'board', 'hand', 'experience', 'contact'].map((name) => [name, false]);
-    for (const [name, timed] of [...load, ['top', true], ['scan', true], ['board', true], ['experience', true]]) {
-      await idle();
-      if (lost) return;
-      if (drawn !== 'eye' || document.hidden) continue; // already on the way through the page
-      rehearse(name, timed);
-      use(held.eye);
-      frame(0.001);
+    for (const name of ['top', 'scan', 'board', 'experience']) {
+      await rest();
+      if (!lost && drawn === 'eye' && !document.hidden) rehearse(name, true);
     }
-    if (!small) demos.prepare(); // on phones they get ready when the page comes near them
+    if (!small && !lost) demos.prepare(); // on phones they get ready when the page comes near them
   }
 
   if (params.has('test')) {
     // Hooks for the automated checks: advance time without waiting for it.
+    const finish = () => {
+      for (const name of Object.keys(todo)) while (todo[name]) take(name);
+      for (const name of Object.keys(shown)) [shown[name]] = [1, ready.add(name)];
+    };
     window.site = {
       run(seconds, to = scrollY) {
+        finish();
         stops.off();
         scrollTo({ top: to, behavior: 'instant' });
         roll.set(to);
@@ -953,6 +867,9 @@ function start() {
       get stops() {
         return stops.list;
       },
+      get ready() {
+        return [...ready];
+      },
       camera,
       pose,
       tags: TAGS,
@@ -960,7 +877,9 @@ function start() {
       eye,
       picture,
       renderer,
-      scan,
+      get scan() {
+        return scan;
+      },
       get gauge() {
         return gauge;
       },

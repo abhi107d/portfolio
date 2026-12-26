@@ -1,6 +1,6 @@
 // The experience section as a measurement: a stack of gauge blocks, each as tall as the time it took,
 // and a height gauge that reads them one after the other. One year is one unit high.
-import { clamp, lerp, smooth } from './kit.js';
+import { clamp, lerp, smooth } from './math.js';
 
 const MONTH = 1 / 12;
 const LEAF = 15 / 365; // the first internship took 15 days

@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { Model, S, Spring, TAU, canvasTexture, clamp, lerp, mesh, part, plate, roundShape, seeded, smooth, surf, surfaced, turned } from './kit.js';
 import { bar, foot, granite, gusset, stepper, visionCamera } from './things.js';
 
+/** The middle of the part. */
+export const CORE = [0, 1.3, 0];
 const CYCLE = 15;
 const STEP = 0.36; // seconds per projected pattern
 
@@ -427,6 +429,5 @@ export function createScan({ renderer, environment, small }) {
       cloudMaterial.uniforms.uSize.value = heightPx * (small ? 0.021 : 0.0135);
     },
     /** Where the view dives to at the end. */
-    core: new THREE.Vector3(0, 1.3, 0),
   };
 }
